@@ -23,8 +23,9 @@
 
 #endregion License Information (GPL v3)
 
-using Newtonsoft.Json;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ShareX.PixelEditor.UI;
 
@@ -36,7 +37,7 @@ internal sealed record RecoveredSprite(string ProjectPath, string? OriginalPath,
 /// session folder, which holds a lock file while the window is open; a session folder without a held lock belongs to an editor
 /// that ended without cleaning up.
 /// </summary>
-internal sealed class Recovery : IDisposable
+internal sealed partial class Recovery : IDisposable
 {
     private const string LockName = "session.lock";
     private const string ProjectSuffix = ".sxpixel";
@@ -47,6 +48,12 @@ internal sealed class Recovery : IDisposable
         public string? OriginalPath { get; set; }
         public string Title { get; set; } = string.Empty;
         public DateTime SavedAt { get; set; }
+    }
+
+    [JsonSourceGenerationOptions(WriteIndented = true)]
+    [JsonSerializable(typeof(Info))]
+    private sealed partial class InfoJsonContext : JsonSerializerContext
+    {
     }
 
     private sealed class Entry
@@ -110,7 +117,7 @@ internal sealed class Recovery : IDisposable
                     string temp = project + ".tmp";
                     SpriteFile.SaveProject(copy, temp);
                     File.Move(temp, project, true);
-                    File.WriteAllText(Path.Combine(session, entry.Name + InfoSuffix), JsonConvert.SerializeObject(info, Formatting.Indented));
+                    File.WriteAllText(Path.Combine(session, entry.Name + InfoSuffix), JsonSerializer.Serialize(info, InfoJsonContext.Default.Info));
                 }
                 catch (Exception)
                 {
@@ -143,7 +150,7 @@ internal sealed class Recovery : IDisposable
                 try
                 {
                     string infoPath = Path.ChangeExtension(project, InfoSuffix);
-                    Info info = File.Exists(infoPath) ? JsonConvert.DeserializeObject<Info>(File.ReadAllText(infoPath)) ?? new Info() : new Info();
+                    Info info = File.Exists(infoPath) ? JsonSerializer.Deserialize(File.ReadAllText(infoPath), InfoJsonContext.Default.Info) ?? new Info() : new Info();
                     found.Add(new RecoveredSprite(project, info.OriginalPath, info.Title, info.SavedAt == default ? File.GetLastWriteTime(project) : info.SavedAt));
                 }
                 catch (Exception)
