@@ -47,6 +47,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         StartupTrace.Begin();
+        StartupOptions.BeginDetectAdmin();
         ApplicationDiagnostics.Initialize();
         _startTimer = Stopwatch.StartNew();
         ApplicationCommandLine.Initialize(args);
@@ -64,8 +65,6 @@ internal static class Program
         DebugHelper.Init(AppPaths.LogsFilePath);
         StartupTrace.Mark("paths and log ready");
 
-        StartupOptions.IsAdmin = Helpers.IsAdministrator();
-        // The benchmark never takes part in the single instance protocol: it must not reach a ShareX the user runs.
         StartupOptions.MultiInstance = Benchmark.IsActive || ApplicationCommandLine.IsCommandPresent("multi", "m");
 
         using (SingleInstanceManager singleInstanceManager = new(
@@ -79,6 +78,8 @@ internal static class Program
             }
         }
 
+        // The settings' saves still running on the thread pool end before the process does.
+        PendingWrites.WaitAll();
         ApplicationLifecycle.RestartIfRequested();
         DebugHelper.Flush();
         Benchmark.CleanUp();
@@ -105,14 +106,21 @@ internal static class Program
 #endif
         StartupOptions.IgnoreHotkeyWarning = ApplicationCommandLine.IsCommandPresent("NoHotkeys");
 
-        PersonalPathManager.CreateApplicationFolders();
+        // What the start is not over without (StartupSettled): the sequence below, and the main window's warm-up.
+        StartupSettled.Expect("start sequence");
+        StartupSettled.Expect("region capture warm-up");
+
+        // The registry's file types, off the start's path (the process waits for it at its end, like for the files' writes).
         if (!Benchmark.IsActive)
         {
-            FileTypeRegistration.RegisterMissingExtensions();
+            PendingWrites.Add(Task.Run(FileTypeRegistration.RegisterMissingExtensions));
         }
 
         ApplicationDiagnostics.WriteStartupFlags();
-        StartupTrace.Mark("folders and file types ready");
+
+        // The settings are read on a thread of their own while Avalonia starts on this one (joined below).
+        SettingManager.BeginLoadInitialSettings();
+        StartupTrace.Mark("settings thread started");
 
         GpuRenderer.Log = DebugHelper.WriteLine;
         GpuRenderer.ShaderCachePath = StartupOptions.Sandbox ? null : AppPaths.ShaderCacheFilePath;
@@ -122,8 +130,8 @@ internal static class Program
         ApplicationDiagnostics.InitializeAvalonia();
         StartupTrace.Mark("Avalonia set up");
 
-        SettingManager.LoadInitialSettings();
-        StartupTrace.Mark("application config loaded");
+        SettingManager.WaitInitialSettings();
+        StartupTrace.Mark("settings joined");
         if (Benchmark.IsActive)
         {
             Benchmark.ApplySettings(ApplicationState.Settings);
@@ -179,6 +187,7 @@ internal static class Program
                     settings.ToolsSettings.ImageEditorOptions,
                     !settings.AdvancedSettings.RegionCaptureDisableAnnotation)
                 : null);
+        StartupTrace.Mark("image editor styles added, fast capture and region window prepared");
 
         if (ApplicationState.Settings.ShowStartScreen && !StartupOptions.Sandbox)
         {
@@ -190,15 +199,21 @@ internal static class Program
 
         DebugHelper.WriteLine("Hotkey host init started.");
         MainForm hotkeyHost = new();
+        StartupTrace.Mark("hotkey host and tray icon created");
         ApplicationLifecycle.AttachHost(hotkeyHost);
         hotkeyHost.Initialize();
-        StartupTrace.Mark("hotkey host and tray icon ready");
+        StartupTrace.Mark("hotkey host window ready");
 
         await ApplicationSettingsRuntime.InitializeAsync(hotkeyHost);
         StartupTrace.Mark("hotkeys registered");
 
         bool showMainWindow = !(StartupOptions.SilentRun || ApplicationState.Settings.SilentRun) ||
             !ApplicationState.Settings.ShowTray;
+        if (showMainWindow)
+        {
+            StartupSettled.Expect("main window first frame");
+        }
+
         MainWindowIntegration.Initialize(hotkeyHost.TrayIconService, showMainWindow);
         SingleInstanceCommandRouter.MarkReady();
 
@@ -222,7 +237,6 @@ internal static class Program
         }
 
         DebugHelper.WriteLine("Hotkey host init finished.");
-        StartupTrace.Mark("start settled");
-        StartupTrace.WriteSummary();
+        StartupSettled.Done("start sequence");
     }
 }

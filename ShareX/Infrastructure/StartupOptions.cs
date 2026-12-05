@@ -23,6 +23,11 @@
 
 #endregion License Information (GPL v3)
 
+#nullable enable
+
+using ShareX.HelpersLib;
+using System.Threading.Tasks;
+
 namespace ShareX;
 
 internal static class StartupOptions
@@ -31,7 +36,17 @@ internal static class StartupOptions
     internal static bool Portable { get; set; }
     internal static bool SilentRun { get; set; }
     internal static bool Sandbox { get; set; }
-    internal static bool IsAdmin { get; set; }
+
+    private static Task<bool>? _isAdmin;
+
+    /// <summary>
+    /// Whether the process is elevated. Asking Windows for the identity is slow enough to start in the background (<see cref="BeginDetectAdmin"/>,
+    /// the first statements of Main) and wait for here, where the answer is first needed.
+    /// </summary>
+    internal static bool IsAdmin => (_isAdmin ??= Task.FromResult(Helpers.IsAdministrator())).GetAwaiter().GetResult();
+
+    internal static void BeginDetectAdmin() => _isAdmin = Task.Run(Helpers.IsAdministrator);
+
     internal static bool IgnoreHotkeyWarning { get; set; }
     internal static bool AutoClose { get; set; }
 }

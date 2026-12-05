@@ -134,9 +134,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _trayMenuBuilder = new MainMenuBuilder(trayMenu: true);
 
         InitializeComponent();
+        StartupTrace.Mark("main window: XAML loaded");
         RequestedThemeVariant = ThemeManager.GetCurrentTheme();
         Title = ApplicationInfo.Title;
         UpdateTitleBarIcon();
+        StartupTrace.Mark("main window: title bar icon");
         TaskListColumns.Load(ApplicationState.Settings.TaskListViewColumnWidths);
         DataContext = this;
         ThumbnailPanel.SizeChanged += (_, _) => NotifyImagePreviewLayoutChanged();
@@ -147,10 +149,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _trayIconService.RightButtonDown += OnTrayIconRightButtonDown;
         _trayIconService.RightButtonUp += OnTrayIconRightButtonUp;
 
+        StartupTrace.Mark("main window: bindings and tray handlers");
         BuildNavigation();
+        StartupTrace.Mark("main window: navigation built");
         ConfigureWindowHeightFromNavigation();
         RestoreWindowBounds();
         RefreshHotkeyTips();
+        StartupTrace.Mark("main window: bounds and hotkey tips");
 
         ThumbnailItems.CollectionChanged += (_, _) => UpdateThumbnailRows();
 
@@ -207,6 +212,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 CenterOnActiveScreen();
             }
 
+            CloakBeforeFirstShow();
             Show();
         }
 
@@ -217,28 +223,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Activate();
         MainWindowIntegration.ReportVisibility(true);
-        TraceFirstFrame();
-    }
-
-    private bool _firstFrameTraced;
-
-    // Startup timing only: when the compositor has rendered the window's first frame.
-    private async void TraceFirstFrame()
-    {
-        if (_firstFrameTraced)
-        {
-            return;
-        }
-
-        _firstFrameTraced = true;
-        StartupTrace.Mark("main window shown (first show returned)");
-
-        if (Avalonia.Rendering.Composition.Compositor.TryGetDefaultCompositor() is { } compositor)
-        {
-            await compositor.RequestCompositionBatchCommitAsync().Rendered;
-            StartupTrace.Mark("main window first frame rendered");
-            StartupTrace.WriteSummary();
-        }
+        RevealAfterFirstFrame();
     }
 
     public void HideToTray()
@@ -334,6 +319,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_disposed)
         {
+            StartupSettled.Done("region capture warm-up");
             return;
         }
 
@@ -352,6 +338,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ScreenCaptureLib.Presentation.RegionCapture.RegionCaptureIntegration.WarmUp();
 
         DebugHelper.WriteLine($"Region capture warm-up: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:0} ms");
+        StartupSettled.Done("region capture warm-up");
     }
 
     private void WarmUpTrayMenu()

@@ -58,12 +58,7 @@ internal static class StartupTrace
     internal static void Mark(string phase)
     {
         double elapsed = Stopwatch.GetElapsedTime(_startTimestamp).TotalMilliseconds + _startOffsetMilliseconds;
-        double cpu;
-
-        using (Process process = Process.GetCurrentProcess())
-        {
-            cpu = process.TotalProcessorTime.TotalMilliseconds;
-        }
+        double cpu = Environment.CpuUsage.TotalTime.TotalMilliseconds;
 
         lock (Gate)
         {
