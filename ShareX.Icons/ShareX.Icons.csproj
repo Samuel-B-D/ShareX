@@ -4,21 +4,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Platforms>x64;ARM64;x86</Platforms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!--
-      The SVG files are not shipped: ShareX.Roslyn's IconGenerator compiles each pack into drawing data at build time (a
-      ShareX.Icons.Data.{IconPack}IconData class per pack, no SVG parsing at run time). A pack is every file with the same
-      IconPack metadata, so a pack can move to a project of its own with its folder.
-    -->
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="IconPack" />
-    <AdditionalFiles Include="Modern\*.svg" IconPack="Modern" />
-    <AdditionalFiles Include="Legacy\*.svg" IconPack="Legacy" />
-    <AdditionalFiles Include="Flags\*.svg" IconPack="Flag" />
-  </ItemGroup>
+  <!--
+    The SVG files (Modern, Legacy, Flags) are not compiled here and not shipped as files: the theme projects
+    (ShareX.Themes.Modern, ShareX.Themes.Legacy) compile them with ShareX.Roslyn's IconGenerator into the static data of
+    their DLLs, and IconSource reads that data in place (see README.md).
+  -->
 </Project>

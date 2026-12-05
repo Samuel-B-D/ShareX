@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    x:Class="ShareX.AvaloniaUI.Theming.ShareXLook"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="using:ShareX.AvaloniaUI.Theming">
+    <!--
+        The root of ShareX's look, what the theme compiler makes ShareX.Themes.<Pack>.dll from (the project's ShareXThemeRoot):
+        the palette (ShareXTheme.axaml: the colors and brushes of the light and dark variants), the control themes
+        (Controls/), the application styles' defaults (Density.axaml), and, under keys, the compact end of the spacing
+        (CompactMode.axaml) and the application styles (ControlStyles.axaml, ToolStyles.axaml), which ShareX adds to its
+        styles (ThemeFile.Mount). The later a merged dictionary, the higher it ranks.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <theming:ShareXThemeResources />
+        <theming:ControlThemes />
+        <theming:DensityResources />
+    </ResourceDictionary.MergedDictionaries>
+
+    <theming:CompactModeResources x:Key="ShareX.CompactMode" />
+
+    <Styles x:Key="ShareX.Theme.Styles">
+        <theming:ControlStyles />
+        <theming:ToolStyles />
+    </Styles>
+</ResourceDictionary>

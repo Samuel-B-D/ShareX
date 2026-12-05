@@ -23,13 +23,13 @@
 
 #endregion License Information (GPL v3)
 
-using Avalonia.Styling;
+using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
 namespace ShareX.AvaloniaUI.Theming;
 
 // Compiled XAML loaded through the generated populate method, so creating it from code is trimming and NativeAOT safe.
-public partial class ControlThemes : Styles
+public partial class ControlThemes : ResourceDictionary
 {
     public ControlThemes()
     {

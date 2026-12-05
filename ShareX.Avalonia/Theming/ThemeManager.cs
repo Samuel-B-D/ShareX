@@ -42,7 +42,10 @@ namespace ShareX.AvaloniaUI.Theming
         private static ThemeVariant _currentTheme = ShareXDark;
         private static ApplicationThemeOptions? _options;
         private static IPlatformSettings? _platformSettings;
-        private static CompactModeResources? _compactResources;
+        private static ResourceDictionary? _compactResources;
+
+        // The accent color told to the loaded theme DLL (its ShareXThemeAccent export, for what a theme derives from it itself).
+        private static uint _accentTold;
         private static readonly ResourceDictionary SpacingResources = new();
 
         public static event EventHandler<ThemeVariant>? ThemeChanged;
@@ -150,6 +153,7 @@ namespace ShareX.AvaloniaUI.Theming
             }
 
             ApplyAccentColor(application, accentColor, theme);
+            ApplyLook(application, _options.IconPack);
             IconCatalog.Pack = _options.IconPack;
             ApplySpacing(application);
 
@@ -162,6 +166,32 @@ namespace ShareX.AvaloniaUI.Theming
             }
         }
 
+        /// <summary>
+        /// Another icon pack is another theme DLL: loaded and mounted in place of the one in use, whose DLL is freed once nothing of it
+        /// is left (windows opened before keep drawing with the templates they got from it, which are the same, until they close).
+        /// Does nothing when the pack's DLL is the one in use or cannot be loaded.
+        /// </summary>
+        private static void ApplyLook(Application? application, IconPack pack)
+        {
+            if (application == null)
+            {
+                return;
+            }
+
+            ResourceDictionary? before = ThemeFile.Root;
+            IStyle? stylesBefore = ThemeFile.Styles;
+
+            if (ThemeFile.Open(pack.ToString()) is null)
+            {
+                return;
+            }
+
+            ThemeFile.Mount(application, before, stylesBefore);
+            _compactResources = null;
+            ThemeHost.AccentChanged(_accentTold, IsDarkTheme);
+            Dispatcher.UIThread.Post(ThemeFile.FreeUnused, DispatcherPriority.ContextIdle);
+        }
+
         private static void ApplySpacing(Application? application)
         {
             if (application == null || _options == null)
@@ -169,25 +199,29 @@ namespace ShareX.AvaloniaUI.Theming
                 return;
             }
 
-            // Application resources are looked up before application styles, so these values
-            // override the default spacing declared in ControlStyles.axaml.
+            // The application's resources are looked up before the theme's (merged under them), so these values
+            // override the default spacing declared in the theme's Density.axaml.
             IList<IResourceProvider> dictionaries = application.Resources.MergedDictionaries;
             if (!dictionaries.Contains(SpacingResources))
             {
                 dictionaries.Add(SpacingResources);
             }
 
-            _compactResources ??= new CompactModeResources();
+            // The theme's compact end of the spacing (CompactMode.axaml), and its defaults, the theme's own resources.
+            if (ThemeFile.Root is not { } look || (_compactResources ??= look.TryGetResource("ShareX.CompactMode", null, out object? compact) ? compact as ResourceDictionary : null) is not { } compactResources)
+            {
+                return;
+            }
 
             bool changed = false;
 
             // CompactMode.axaml lists every spacing value with its compact size; the default size of the same
             // key comes from the application styles, and the configured spacing picks a point between the two.
-            foreach (object key in _compactResources.Keys.ToArray())
+            foreach (object key in compactResources.Keys.ToArray())
             {
                 if (key is not string name || !TryGetSpacingArea(name, out SpacingArea area) ||
-                    !_compactResources.TryGetResource(key, _currentTheme, out object? compactValue) ||
-                    !application.Styles.TryGetResource(key, _currentTheme, out object? defaultValue))
+                    !compactResources.TryGetResource(key, _currentTheme, out object? compactValue) ||
+                    !look.TryGetResource(key, _currentTheme, out object? defaultValue))
                 {
                     continue;
                 }
@@ -343,6 +377,8 @@ namespace ShareX.AvaloniaUI.Theming
                 return;
             }
 
+            _accentTold = accentColor.ToUInt32();
+            ThemeHost.AccentChanged(_accentTold, IsDarkTheme);
             _darkPalette = AccentPalette.Create(accentColor, GetAccentSurfaces(application, ShareXDark));
             _lightPalette = AccentPalette.Create(accentColor, GetAccentSurfaces(application, ShareXLight));
             AccentPalette palette = GetAccentPalette(theme)!;

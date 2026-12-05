@@ -1,0 +1,67 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+        x:Class="ShareX.AvaloniaUI.Theming.ControlThemes"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The control themes ShareX uses, vendored from Avalonia 12.2.0's Fluent theme (Avalonia.Themes.Fluent and
+    Avalonia.Controls.ColorPicker; MIT License, Copyright (c) AvaloniaUI OU) so that the Fluent theme package is not
+    needed. One file per control: its control theme and the resources it uses. A control with no theme here draws
+    nothing: a control ShareX starts using needs its theme added from the same version of Avalonia.
+    The sources are relative to this file, and the includes are in a dictionary of their own inside the root: each theme DLL compiles
+    these files under its own assembly name, and the XAML compiler inlines an include only that way (an absolute avares:// source, or
+    an include in the root's own merged dictionaries, falls back to loading the file at run time, which there is no loader for).
+  -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <MergeResourceInclude Source="Resources.axaml" />
+        <MergeResourceInclude Source="AdornerLayer.axaml" />
+        <MergeResourceInclude Source="AutoCompleteBox.axaml" />
+        <MergeResourceInclude Source="Button.axaml" />
+        <MergeResourceInclude Source="ButtonSpinner.axaml" />
+        <MergeResourceInclude Source="CheckBox.axaml" />
+        <MergeResourceInclude Source="ComboBox.axaml" />
+        <MergeResourceInclude Source="ComboBoxItem.axaml" />
+        <MergeResourceInclude Source="ContextMenu.axaml" />
+        <MergeResourceInclude Source="DataValidationErrors.axaml" />
+        <MergeResourceInclude Source="DatePicker.axaml" />
+        <MergeResourceInclude Source="DateTimePickerShared.axaml" />
+        <MergeResourceInclude Source="DropDownButton.axaml" />
+        <MergeResourceInclude Source="Expander.axaml" />
+        <MergeResourceInclude Source="FlyoutPresenter.axaml" />
+        <MergeResourceInclude Source="GridSplitter.axaml" />
+        <MergeResourceInclude Source="HyperlinkButton.axaml" />
+        <MergeResourceInclude Source="ItemsControl.axaml" />
+        <MergeResourceInclude Source="ListBox.axaml" />
+        <MergeResourceInclude Source="ListBoxItem.axaml" />
+        <MergeResourceInclude Source="Menu.axaml" />
+        <MergeResourceInclude Source="MenuFlyoutPresenter.axaml" />
+        <MergeResourceInclude Source="MenuItem.axaml" />
+        <MergeResourceInclude Source="MenuScrollViewer.axaml" />
+        <MergeResourceInclude Source="NumericUpDown.axaml" />
+        <MergeResourceInclude Source="OverlayPopupHost.axaml" />
+        <MergeResourceInclude Source="PathIcon.axaml" />
+        <MergeResourceInclude Source="PopupRoot.axaml" />
+        <MergeResourceInclude Source="ProgressBar.axaml" />
+        <MergeResourceInclude Source="RadioButton.axaml" />
+        <MergeResourceInclude Source="RepeatButton.axaml" />
+        <MergeResourceInclude Source="ScrollBar.axaml" />
+        <MergeResourceInclude Source="ScrollViewer.axaml" />
+        <MergeResourceInclude Source="SelectableTextBlock.axaml" />
+        <MergeResourceInclude Source="Separator.axaml" />
+        <MergeResourceInclude Source="Slider.axaml" />
+        <MergeResourceInclude Source="TabControl.axaml" />
+        <MergeResourceInclude Source="TabItem.axaml" />
+        <MergeResourceInclude Source="TextBox.axaml" />
+        <MergeResourceInclude Source="ThemeVariantScope.axaml" />
+        <MergeResourceInclude Source="ToggleButton.axaml" />
+        <MergeResourceInclude Source="ToggleSwitch.axaml" />
+        <MergeResourceInclude Source="ToolTip.axaml" />
+        <MergeResourceInclude Source="TreeView.axaml" />
+        <MergeResourceInclude Source="TreeViewItem.axaml" />
+        <MergeResourceInclude Source="Window.axaml" />
+        <MergeResourceInclude Source="WindowDrawnDecorations.axaml" />
+        <MergeResourceInclude Source="ColorPicker/ColorPickerControls.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

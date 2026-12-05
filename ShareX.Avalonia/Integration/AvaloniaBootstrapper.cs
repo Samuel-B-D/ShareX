@@ -36,10 +36,10 @@ public sealed class ShareXAvaloniaApplication : Application
 {
     public override void Initialize()
     {
-        Resources.MergedDictionaries.Add(new ShareXThemeResources());
-        Styles.Add(new ControlThemes());
-        Styles.Add(new ControlStyles());
-        Styles.Add(new ToolStyles());
+        // The look is a theme DLL (ShareX.Themes.Modern.dll or ShareX.Themes.Legacy.dll beside ShareX.exe), mapped by the thread that
+        // reads the settings and joined here, before any control looks a theme up.
+        ThemeFile.Create();
+        ThemeFile.Mount(this);
 
         MenuItem.SubmenuOpenedEvent.AddClassHandler<MenuItem>((item, _) => item.Resources["FlyoutThemeMaxWidth"] = double.PositiveInfinity);
     }

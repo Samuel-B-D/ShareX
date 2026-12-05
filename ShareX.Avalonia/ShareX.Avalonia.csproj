@@ -42,6 +42,16 @@
     <ProjectReference Include="..\ShareX.Icons\ShareX.Icons.csproj" />
   </ItemGroup>
 
+  <!--
+    The theme surface (ShareX.Roslyn/ThemeSurface), which the theme DLLs make their objects by: generated here from what ShareX
+    uses and nothing else, never from a theme. What ShareX uses of Avalonia is what the code of this assembly names (its theme
+    host included) and what the views' XAML of every ShareX assembly names, which are additional files of this build; the
+    themes' own XAML is not (ShareX.Themes*). What neither names and a theme needs is declared in Theming/ThemeContract.cs.
+  -->
+  <ItemGroup>
+    <AdditionalFiles Include="..\ShareX*\**\*.axaml" Exclude="..\ShareX.Themes\**;..\ShareX.Themes.*\**;..\ShareX*\obj\**;..\ShareX*\bin\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Update="Localization\Strings.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>

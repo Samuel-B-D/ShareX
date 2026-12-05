@@ -25,13 +25,12 @@
 
 using Avalonia;
 using Avalonia.Media;
-using ShareX.Icons.Data;
 
 namespace ShareX.Icons;
 
 /// <summary>
 /// The icons of the <see cref="IconPack.Legacy"/> pack: full-colour icons, as SVG files in the Legacy folder named
-/// after their key like the <see cref="ModernIcons"/> (app/camera is app.camera.svg), compiled at build time into <see cref="LegacyIconData"/>. A
+/// after their key like the <see cref="ModernIcons"/> (app/camera is app.camera.svg), compiled at build time into the Legacy theme DLL (see <see cref="IconSource"/>). A
 /// file with the -white suffix (app.camera-white.svg) is the version for dark backgrounds. Every key has a legacy
 /// icon except the <see cref="IsModernOnly">modern-only</see> ones; see README.md in this project.
 /// </summary>
@@ -76,7 +75,7 @@ internal static class LegacyIcons
         return new VectorIcon(modern.GridSize, new LegacyIcon(light, GetDrawing(name + DarkSuffix)));
     }
 
-    private static IconDrawing? GetDrawing(string name) => IconDrawing.Read(LegacyIconData.Find(name));
+    private static IconDrawing? GetDrawing(string name) => IconDrawing.Read(IconSource.Find(IconDataPack.Legacy, name));
 }
 
 /// <summary>

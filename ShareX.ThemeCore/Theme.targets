@@ -1,0 +1,126 @@
+<Project>
+
+    <!-- What every theme project imports (ShareX.Themes.*, or a theme of its own anywhere, built against a ShareX build's IL
+         assemblies: ShareXIl, the folder of its build output, ShareXDeps): after the theme's AXAML is compiled into its IL
+         assembly by Avalonia's XAML compiler (the project's own build), the theme DLL is made from it:
+         1. the theme compiler (ShareX.ThemeCompiler, on the host) runs the theme in Avalonia's headless platform and writes
+            the C# that makes its objects through ShareX's host table, by the ids of ShareX's theme surface (the public
+            surface of Avalonia and of ShareX's controls that ShareX uses, which the build of ShareX.Avalonia generates: a
+            build fails listing what the theme uses outside it, and nothing of ShareX changes for a theme);
+         2. that C# is compiled with csc against this folder's core library (no .NET library: no runtime);
+         3. ILC compiles the assembly as its own system module into an object file for the architecture of the ShareX.exe
+            it goes with (x64, ARM64 or x86: ShareXThemePlatform), and MSVC's linker for that architecture makes the native DLL:
+            no imports, no entry point, no runtime.
+         The project sets ShareXThemeName (the DLL's name) and ShareXThemeRoot (the class of its root); ShareX.csproj's build sets
+         ShareXIl (the IL assembly of ShareX.Avalonia), ShareXDeps (the output folder, its dependencies) and ShareXThemePlatform.
+         Target ShareXThemeDll builds it all and returns the DLL's path (ShareX.csproj copies it beside ShareX.exe). The DLL is
+         made in the intermediate folder: its name is the theme project's own (ShareX.Themes.<Name>.dll). -->
+    <PropertyGroup>
+        <ShareXThemePlatform Condition="'$(ShareXThemePlatform)' == ''">x64</ShareXThemePlatform>
+        <ShareXThemeCompilerProject>$(MSBuildThisFileDirectory)..\ShareX.ThemeCompiler\ShareX.ThemeCompiler.csproj</ShareXThemeCompilerProject>
+        <!-- ILC's name for the architecture, and MSVC's: the folder of its tools and the linker's /MACHINE. -->
+        <_ShareXIlcArch>$(ShareXThemePlatform)</_ShareXIlcArch>
+        <_ShareXMsvcArch>$(ShareXThemePlatform)</_ShareXMsvcArch>
+        <_ShareXMachine>$(ShareXThemePlatform.ToUpperInvariant())</_ShareXMachine>
+        <_ShareXSafeSeh Condition="'$(ShareXThemePlatform)' == 'x86'">/SAFESEH:NO</_ShareXSafeSeh>
+    </PropertyGroup>
+
+    <!-- What every theme's IL assembly gets: the authoring types its XAML uses ({t:Accent}...: Authoring/). -->
+    <ItemGroup>
+        <Compile Include="$(MSBuildThisFileDirectory)Authoring\*.cs" Link="Authoring\%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <!-- ILC (the x64-hosted Native AOT compiler of the SDK's runtime version, which compiles for every target), restored
+         with the theme. -->
+    <ItemGroup>
+        <PackageDownload Include="runtime.win-x64.Microsoft.DotNet.ILCompiler" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    </ItemGroup>
+
+    <Target Name="ShareXThemeDll" DependsOnTargets="Build;ShareXThemePaths;ShareXThemeCompilerBuild;ShareXThemeCompile;ShareXThemeNative" Returns="$(ShareXThemeDll)" />
+
+    <Target Name="ShareXThemePaths">
+        <PropertyGroup>
+            <ShareXThemeWork>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)native\$(ShareXThemePlatform)\</ShareXThemeWork>
+            <ShareXThemeSource>$(ShareXThemeWork)$(ShareXThemeName).g.cs</ShareXThemeSource>
+            <ShareXThemeIl>$(ShareXThemeWork)$(ShareXThemeName).il.dll</ShareXThemeIl>
+            <ShareXThemeObj>$(ShareXThemeWork)$(ShareXThemeName).obj</ShareXThemeObj>
+            <ShareXThemeDef>$(ShareXThemeWork)$(ShareXThemeName).def</ShareXThemeDef>
+            <ShareXThemeDll>$(ShareXThemeWork)out\$(ShareXThemeName).dll</ShareXThemeDll>
+            <ShareXIlcPackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))runtime.win-x64.microsoft.dotnet.ilcompiler\$(BundledNETCoreAppPackageVersion)\</ShareXIlcPackage>
+        </PropertyGroup>
+        <ItemGroup>
+            <ShareXThemeCoreSource Include="$(MSBuildThisFileDirectory)*.cs" />
+        </ItemGroup>
+        <MakeDir Directories="$(ShareXThemeWork)out" />
+    </Target>
+
+    <!-- The theme compiler, built for the host (none of a caller's runtime identifier or output folders), then run. -->
+    <Target Name="ShareXThemeCompilerBuild">
+        <MSBuild Projects="$(ShareXThemeCompilerProject)" Targets="Restore" Properties="Configuration=Release;ShareXThemeCompilerRestore=true"
+                 RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;ShareXIl;ShareXDeps;ShareXThemePlatform" />
+        <MSBuild Projects="$(ShareXThemeCompilerProject)" Targets="Build" Properties="Configuration=Release"
+                 RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;ShareXIl;ShareXDeps;ShareXThemePlatform">
+            <Output TaskParameter="TargetOutputs" PropertyName="_ShareXThemeCompilerDll" />
+        </MSBuild>
+    </Target>
+
+    <!-- The compiler extensions (the icons' generator), built for the host. -->
+    <Target Name="ShareXThemeRoslynBuild">
+        <MSBuild Projects="$(MSBuildThisFileDirectory)..\ShareX.Roslyn\ShareX.Roslyn.csproj" Targets="Restore" Properties="Configuration=Release;ShareXThemeCompilerRestore=true"
+                 RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;ShareXIl;ShareXDeps;ShareXThemePlatform" />
+        <MSBuild Projects="$(MSBuildThisFileDirectory)..\ShareX.Roslyn\ShareX.Roslyn.csproj" Targets="Build" Properties="Configuration=Release"
+                 RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;ShareXIl;ShareXDeps;ShareXThemePlatform">
+            <Output TaskParameter="TargetOutputs" PropertyName="_ShareXRoslynDll" />
+        </MSBuild>
+    </Target>
+
+    <Target Name="ShareXThemeCompile" DependsOnTargets="ShareXThemePaths;ShareXThemeCompilerBuild" Inputs="@(IntermediateAssembly);$(ShareXIl);$(_ShareXThemeCompilerDll)" Outputs="$(ShareXThemeSource)">
+        <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(_ShareXThemeCompilerDll)&quot; --theme &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --sharex &quot;$(ShareXIl)&quot; --deps &quot;$(ShareXDeps.TrimEnd('\'))&quot; --root $(ShareXThemeRoot) --out &quot;$(ShareXThemeSource)&quot;" />
+    </Target>
+
+    <Target Name="ShareXThemeNative" DependsOnTargets="ShareXThemePaths;ShareXFindLinker;ShareXThemeRoslynBuild" Inputs="$(ShareXThemeSource);@(ShareXThemeCoreSource);@(ShareXThemeNativeSource);@(ShareXThemeSvg);$(MSBuildThisFileDirectory)Runtime.c" Outputs="$(ShareXThemeDll)">
+        <ItemGroup>
+            <_ShareXCscArgument Include="/nologo;/nostdlib+;/unsafe+;/optimize+;/deterministic+;/debug-;/target:library;/langversion:latest;/nullable:disable" />
+            <_ShareXCscArgument Include="/runtimemetadataversion:v4.0.30319;/nowarn:CS0169,CS0649,CS8019,CS0436;/warnaserror+" />
+            <_ShareXCscArgument Include="/define:$(ShareXThemeDefines.Replace(%27;%27, %27%3B%27))" Condition="'$(ShareXThemeDefines)' != ''" />
+            <_ShareXCscArgument Include="/out:&quot;$(ShareXThemeIl)&quot;" />
+            <_ShareXCscArgument Include="&quot;%(ShareXThemeCoreSource.FullPath)&quot;" />
+            <_ShareXCscArgument Include="&quot;$(ShareXThemeSource)&quot;" />
+            <_ShareXCscArgument Include="&quot;%(ShareXThemeNativeSource.FullPath)&quot;" Condition="'@(ShareXThemeNativeSource)' != ''" />
+            <!-- The icons: ShareX.Roslyn's IconGenerator compiles the SVG files of the theme's packs into the DLL's static data
+                 (the same generator and data format ShareX.Icons uses; no icon is read until ShareX asks for it). -->
+            <_ShareXCscArgument Include="/analyzer:&quot;$(_ShareXRoslynDll)&quot;" />
+            <_ShareXCscArgument Include="/analyzerconfig:&quot;$(ShareXThemeWork)icons.globalconfig&quot;" />
+            <_ShareXCscArgument Include="/additionalfile:&quot;%(ShareXThemeSvg.FullPath)&quot;" />
+        </ItemGroup>
+        <ItemGroup>
+            <_ShareXIconConfig Include="is_global = true" />
+            <_ShareXIconConfig Include="[$([System.String]::Copy('%(ShareXThemeSvg.FullPath)').Replace('\', '/'))]%0Abuild_metadata.AdditionalFiles.IconPack = %(ShareXThemeSvg.IconPack)" />
+        </ItemGroup>
+        <WriteLinesToFile File="$(ShareXThemeWork)icons.globalconfig" Lines="@(_ShareXIconConfig)" Overwrite="true" />
+        <WriteLinesToFile File="$(ShareXThemeWork)csc.rsp" Lines="@(_ShareXCscArgument)" Overwrite="true" />
+        <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(RoslynTargetsPath)\bincore\csc.dll&quot; @&quot;$(ShareXThemeWork)csc.rsp&quot;" />
+        <Exec Command="&quot;$(ShareXIlcPackage)tools\ilc.exe&quot; &quot;$(ShareXThemeIl)&quot; -o &quot;$(ShareXThemeObj)&quot; --systemmodule $(ShareXThemeName).il --targetos windows --targetarch $(_ShareXIlcArch) --nativelib --export-unmanaged-entrypoints --exportsfile &quot;$(ShareXThemeDef)&quot; -O" />
+        <Exec Command="&quot;$([System.IO.Path]::GetDirectoryName('$(ShareXLinker)'))\cl.exe&quot; /nologo /c /GS- /Zl /Fo&quot;$(ShareXThemeObj).runtime.obj&quot; &quot;$(MSBuildThisFileDirectory)Runtime.c&quot;" />
+        <!-- The stack probe the compiled code calls for a frame bigger than a page: no runtime here to have it (StackProbe.*.asm). -->
+        <Exec Condition="'$(ShareXThemePlatform)' == 'x64'" Command="&quot;$([System.IO.Path]::GetDirectoryName('$(ShareXLinker)'))\ml64.exe&quot; /nologo /c /Fo&quot;$(ShareXThemeObj).probe.obj&quot; &quot;$(MSBuildThisFileDirectory)StackProbe.x64.asm&quot;" />
+        <PropertyGroup>
+            <_ShareXProbeObj Condition="'$(ShareXThemePlatform)' == 'x64'">&quot;$(ShareXThemeObj).probe.obj&quot;</_ShareXProbeObj>
+        </PropertyGroup>
+        <Exec Command="&quot;$(ShareXLinker)&quot; /nologo /DLL /NOENTRY /NODEFAULTLIB /MACHINE:$(_ShareXMachine) $(_ShareXSafeSeh) /OPT:REF /OPT:ICF /DEF:&quot;$(ShareXThemeDef)&quot; /OUT:&quot;$(ShareXThemeDll)&quot; &quot;$(ShareXThemeObj)&quot; &quot;$(ShareXThemeObj).runtime.obj&quot; $(_ShareXProbeObj)" />
+    </Target>
+
+    <!-- MSVC's linker for the architecture (the one Native AOT itself uses, hosted on x64), found by vswhere. An architecture whose
+         tools are not installed (ARM64's, which Visual Studio's installer lists apart) fails with the component to add. -->
+    <Target Name="ShareXFindLinker" Condition="'$(ShareXLinker)' == ''">
+        <Exec Command="&quot;$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find VC\Tools\MSVC\**\bin\Hostx64\$(_ShareXMsvcArch)\link.exe" ConsoleToMSBuild="true" StandardOutputImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_ShareXLinkers" />
+        </Exec>
+        <PropertyGroup>
+            <ShareXLinker>$([System.String]::Copy('$(_ShareXLinkers)').Split(';')[0])</ShareXLinker>
+        </PropertyGroup>
+        <Error Condition="'$(ShareXLinker)' == '' or !Exists('$(ShareXLinker)')"
+               Text="The theme DLL for $(ShareXThemePlatform) needs MSVC's $(ShareXThemePlatform) linker (VC\Tools\MSVC\*\bin\Hostx64\$(_ShareXMsvcArch)\link.exe), which Visual Studio's installer has as the component 'MSVC v143 - VS 2022 C++ $(ShareXThemePlatform) build tools' (for ARM64: Microsoft.VisualStudio.Component.VC.Tools.ARM64). Install it, or set ShareXSkipThemes=true to build without theme DLLs." />
+    </Target>
+
+</Project>

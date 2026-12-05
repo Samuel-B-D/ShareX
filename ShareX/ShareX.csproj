@@ -160,6 +160,8 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
     <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
   </ItemGroup>
+  <!-- The looks (theme DLLs beside ShareX.exe): see the targets file. -->
+  <Import Project="..\ShareX.ThemeCore\BuildThemes.targets" />
   <!-- The native packages (SkiaSharp, HarfBuzzSharp, DirectML) ship .pdb files, 400 MB of them; they are not needed to run. -->
   <Target Name="DropSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>

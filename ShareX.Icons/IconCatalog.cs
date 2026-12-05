@@ -69,6 +69,15 @@ public static class IconCatalog
         return pack == IconPack.Legacy ? FindLegacy(key, icon) ?? icon : icon;
     }
 
+    /// <summary>Forgets the Legacy icons read (the loaded theme changed).</summary>
+    internal static void ClearLegacy()
+    {
+        lock (LegacyLock)
+        {
+            LegacyIconCache.Clear();
+        }
+    }
+
     private static VectorIcon? FindLegacy(string key, VectorIcon modern)
     {
         lock (LegacyLock)

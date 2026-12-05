@@ -162,7 +162,7 @@ namespace ShareX.Roslyn.Icons
 
         private static void AppendBytes(StringBuilder sb, string property, byte[] bytes)
         {
-            sb.Append("    private static global::System.ReadOnlySpan<byte> ").Append(property).AppendLine(" => new byte[]");
+            sb.Append("    internal static global::System.ReadOnlySpan<byte> ").Append(property).AppendLine(" => new byte[]");
             sb.AppendLine("    {");
 
             for (int i = 0; i < bytes.Length; i += 32)
