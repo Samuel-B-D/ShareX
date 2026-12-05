@@ -1,0 +1,38 @@
+<Project>
+  <!--
+    The looks: each ShareX.Themes.* project (Modern, Legacy) builds its theme DLL (ShareX.ThemeCore/Theme.targets, target
+    ShareXThemeDll) from the IL of ShareX.Avalonia once it is compiled, for the architecture of this build; each DLL
+    (ShareX.Themes.<Pack>.dll) goes beside the exe, built and published. The exe holds no theme: only the one the icon pack
+    names is mapped at start (ShareX.Avalonia/Theming/ThemeFile.cs). They are not part of ShareX.sln. ShareXSkipThemes=true builds
+    without them (an exe that cannot start), for the work that does not need to run it.
+  -->
+  <ItemGroup>
+    <ShareXTheme Include="..\ShareX.Themes.*\ShareX.Themes.*.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <ShareXThemePlatform Condition="'$(PlatformTarget)' != ''">$(PlatformTarget.ToLowerInvariant())</ShareXThemePlatform>
+    <ShareXThemePlatform Condition="'$(ShareXThemePlatform)' == ''">x86</ShareXThemePlatform>
+  </PropertyGroup>
+  <Target Name="ShareXBuildThemes" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DesignTimeBuild)' != 'true' and '$(ShareXSkipThemes)' != 'true'">
+    <PropertyGroup>
+      <_ShareXOutDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)'))</_ShareXOutDir>
+    </PropertyGroup>
+    <MSBuild Projects="@(ShareXTheme)" Targets="Restore" Properties="Configuration=$(Configuration);ShareXThemeRestore=true"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;NativeOutputPath" />
+    <MSBuild Projects="@(ShareXTheme)" Targets="ShareXThemeDll"
+             Properties="Configuration=$(Configuration);ShareXIl=$(_ShareXOutDir)ShareX.Avalonia.dll;ShareXDeps=$(_ShareXOutDir);ShareXThemePlatform=$(ShareXThemePlatform);ShareXThemeCaller=$(MSBuildProjectName)"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed;OutDir;PublishDir;Platform;PlatformTarget;NativeOutputPath">
+      <Output TaskParameter="TargetOutputs" ItemName="ShareXThemeDll" />
+    </MSBuild>
+    <Copy SourceFiles="@(ShareXThemeDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="ShareXPublishThemes" AfterTargets="ComputeResolvedFilesToPublishList">
+    <!-- Those the build made; a publish that skips the build did not run it: the DLLs the build left in the output folder. -->
+    <ItemGroup Condition="'@(ShareXThemeDll)' == ''">
+      <ShareXThemeDll Include="$(OutDir)ShareX.Themes.*.dll" />
+    </ItemGroup>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(ShareXThemeDll)" RelativePath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

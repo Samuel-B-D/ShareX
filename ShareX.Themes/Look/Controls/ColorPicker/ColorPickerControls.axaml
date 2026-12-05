@@ -47,13 +47,13 @@
       <ResourceDictionary.MergedDictionaries>
 
         <!-- Primitives -->
-        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorPreviewer.axaml" />
-        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorSlider.axaml" />
-        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorSpectrum.axaml" />
+        <MergeResourceInclude Source="/Look/Controls/ColorPicker/ColorPreviewer.axaml" />
+        <MergeResourceInclude Source="/Look/Controls/ColorPicker/ColorSlider.axaml" />
+        <MergeResourceInclude Source="/Look/Controls/ColorPicker/ColorSpectrum.axaml" />
 
         <!-- Controls -->
-        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorPicker.axaml" />
-        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorView.axaml" />
+        <MergeResourceInclude Source="/Look/Controls/ColorPicker/ColorPicker.axaml" />
+        <MergeResourceInclude Source="/Look/Controls/ColorPicker/ColorView.axaml" />
 
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

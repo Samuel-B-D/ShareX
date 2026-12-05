@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The editors' styles: the photo editor's dark, compact theme (ShareX.Themes/Editors), whatever the icon pack. A theme DLL of its
+    own, not part of every look's, because the photo editor opens rarely and its styles are the same for every look (so they would
+    be in each DLL for nothing): ShareX maps ShareX.Themes.Editors.dll when the first editor window opens (ThemeFile.CreatePhotoEditorStyles).
+    Built like the looks (ShareX.ThemeCore/Theme.targets), but with no icons.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>ShareX.AvaloniaUI.Theming</RootNamespace>
+    <AssemblyName>ShareX.Themes.Editors</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <!-- ShareX's IL is built for the platform of its runtime identifier; this assembly is only ever run by the theme compiler. -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <ShareXIl Condition="'$(ShareXIl)' == ''">$(MSBuildThisFileDirectory)..\ShareX\bin\$(Configuration)\win-x86\ShareX.Avalonia.dll</ShareXIl>
+    <ShareXDeps Condition="'$(ShareXDeps)' == ''">$([System.IO.Path]::GetDirectoryName('$(ShareXIl)'))\</ShareXDeps>
+    <!-- The theme DLL: its name (ShareX.Themes.Editors.dll, beside ShareX.exe) and the class whose instance is the theme's root dictionary. -->
+    <ShareXThemeName>ShareX.Themes.Editors</ShareXThemeName>
+    <ShareXThemeRoot>ShareX.AvaloniaUI.Theming.EditorsLook</ShareXThemeRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" />
+    <Reference Include="ShareX.Avalonia" HintPath="$(ShareXIl)" Private="false" />
+    <Reference Include="ShareX.Icons" HintPath="$(ShareXDeps)ShareX.Icons.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- The editors' styles: their AXAML and the code-behind that loads it. -->
+  <ItemGroup>
+    <AvaloniaXaml Include="..\ShareX.Themes\Editors\**\*.axaml" Link="Editors\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\ShareX.Themes\Editors\**\*.cs" Link="Editors\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="..\ShareX.ThemeCore\Theme.targets" />
+</Project>

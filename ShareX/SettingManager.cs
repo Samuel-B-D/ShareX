@@ -143,6 +143,11 @@ namespace ShareX
                 ReadApplicationConfig();
                 StartupTrace.Mark("application config read");
 
+                // The look is the theme DLL of the icon pack: mapped here, while Avalonia starts on the UI thread, which joins it.
+                ThemeFile.Trace = message => StartupTrace.Mark(message);
+                ThemeFile.Log = message => DebugHelper.WriteLine("{0}", message);
+                ThemeFile.Load(Settings.ThemeOptions.IconPack.ToString());
+
                 // The two other files and the history database are independent of each other, and blocking (disk, DPAPI,
                 // SQLite): a thread each, not the pool's, which the start's other work needs.
                 Task uploaders = Task.Factory.StartNew(() =>

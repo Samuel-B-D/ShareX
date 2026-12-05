@@ -26,9 +26,6 @@
 
 namespace ShareX.Icons;
 
-/// <summary>Whatever finds the data of a file of an icon pack: <c>ModernIconData.Find</c>, <c>LegacyIconData.Find</c> or <c>FlagIconData.Find</c>.</summary>
-internal delegate ReadOnlySpan<byte> IconDataFinder(string name);
-
 /// <summary>
 /// Looks up files in the index of a compiled icon pack: its names in order, each with the offset and length of its data
 /// in the pack's data, all as varints (the name's length and ASCII characters first), written by the IconGenerator.

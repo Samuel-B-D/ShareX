@@ -18,7 +18,7 @@ $errors = [Collections.Generic.List[string]]::new()
 
 # The theme files define the accent resources and their fills.
 $excludedFiles = @(
-    'ShareX.Avalonia/Theming/ShareXTheme.axaml'
+    'ShareX.Themes/Look/ShareXTheme.axaml'
 )
 
 $rawAccent = 'ShareX\.Brush\.Accent(\.Start|\.End)?|SystemAccentColor\w*|SystemControl\w*Accent\w*Brush'

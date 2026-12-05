@@ -26,7 +26,6 @@
 
 using Avalonia;
 using Avalonia.Media;
-using ShareX.Icons.Data;
 
 namespace ShareX.Icons;
 
@@ -48,7 +47,7 @@ public sealed class FlagImage : IImage
     public Size Size { get; }
 
     /// <summary>The flag of the country with the lowercase two letter ISO code <paramref name="countryCode"/>, or null if there is none.</summary>
-    public static FlagImage? Find(string countryCode) => IconDrawing.Read(FlagIconData.Find(countryCode)) is IconDrawing drawing ? new FlagImage(drawing) : null;
+    public static FlagImage? Find(string countryCode) => IconDrawing.Read(IconSource.Find(IconDataPack.Flag, countryCode)) is IconDrawing drawing ? new FlagImage(drawing) : null;
 
     public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
     {

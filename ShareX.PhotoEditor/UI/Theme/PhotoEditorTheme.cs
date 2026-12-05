@@ -69,7 +69,12 @@ public static class PhotoEditorTheme
     public static void Apply(Window window)
     {
         window.RequestedThemeVariant = ThemeVariant.Dark;
-        window.Styles.Add(new PhotoEditorStyles());
+        // The styles are in the editors' theme DLL (one object for each window); a missing DLL leaves the window unstyled, logged.
+        if (ThemeFile.CreatePhotoEditorStyles() is { } styles)
+        {
+            window.Styles.Add(styles);
+        }
+
         window.Bind(Window.BackgroundProperty, window.GetResourceObservable("PE.Brush.Chrome"));
         window.FontFamily = new FontFamily("Segoe UI");
         window.FontSize = 12;

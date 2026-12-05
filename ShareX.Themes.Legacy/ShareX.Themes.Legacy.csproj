@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Legacy look: ShareX's control themes, palette (light and dark variants), compact mode and application styles
+    (ShareX.Themes/Look, shared by every look) and the Legacy icon pack (full-colour icons), the Modern icons the Legacy pack falls back to and the editors use, and the language flags.
+    The AXAML is normal AXAML, compiled and checked by Avalonia's XAML compiler into this IL assembly, which ShareX never
+    loads. The theme compiler (ShareX.ThemeCompiler) runs it at build time and writes the C# of the theme DLL, which
+    ShareX.ThemeCore/Theme.targets compiles into ShareX.Themes.Legacy.dll: native code and static data for the architecture of the
+    ShareX.exe it goes with, with no runtime, which ShareX loads at start when the icon pack is Legacy. Built by
+    ShareX.csproj (ShareXBuildThemes) against the IL of ShareX.Avalonia (ShareXIl) once that is compiled; not part of
+    ShareX.sln. A theme project anywhere, importing Theme.targets, builds the same way (see ShareX.Themes/README.md).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>ShareX.AvaloniaUI.Theming</RootNamespace>
+    <AssemblyName>ShareX.Themes.Legacy</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <!-- ShareX's IL is built for the platform of its runtime identifier; this assembly is only ever run by the theme compiler. -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <ShareXIl Condition="'$(ShareXIl)' == ''">$(MSBuildThisFileDirectory)..\ShareX\bin\$(Configuration)\win-x86\ShareX.Avalonia.dll</ShareXIl>
+    <ShareXDeps Condition="'$(ShareXDeps)' == ''">$([System.IO.Path]::GetDirectoryName('$(ShareXIl)'))\</ShareXDeps>
+    <!-- The theme DLL: its name (ShareX.Themes.Legacy.dll, beside ShareX.exe), the class whose instance is the theme's root
+         dictionary, and the icon packs it holds. -->
+    <ShareXThemeName>ShareX.Themes.Legacy</ShareXThemeName>
+    <ShareXThemeRoot>ShareX.AvaloniaUI.Theming.ShareXLook</ShareXThemeRoot>
+    <ShareXThemeDefines>ICONS_MODERN;ICONS_LEGACY;ICONS_FLAG</ShareXThemeDefines>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" />
+    <Reference Include="ShareX.Avalonia" HintPath="$(ShareXIl)" Private="false" />
+    <Reference Include="ShareX.Icons" HintPath="$(ShareXDeps)ShareX.Icons.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- The look, shared by every theme project: its AXAML and the code-behind that loads it. -->
+  <ItemGroup>
+    <AvaloniaXaml Include="..\ShareX.Themes\Look\**\*.axaml" Link="Look\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\ShareX.Themes\Look\**\*.cs" Link="Look\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The icons: SVG files compiled at build time by ShareX.Roslyn's IconGenerator into the DLL's static data
+       (Theme.targets), which ShareX reads in place; the pack of a file is its IconPack. -->
+  <ItemGroup>
+    <ShareXThemeSvg Include="..\ShareX.Icons\Modern\*.svg" IconPack="Modern" />
+    <ShareXThemeSvg Include="..\ShareX.Icons\Legacy\*.svg" IconPack="Legacy" />
+    <ShareXThemeSvg Include="..\ShareX.Icons\Flags\*.svg" IconPack="Flag" />
+  </ItemGroup>
+
+  <Import Project="..\ShareX.ThemeCore\Theme.targets" />
+</Project>

@@ -16,14 +16,24 @@
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
   </PropertyGroup>
   <!-- ShareX ships only as a 32-bit (x86) process: smaller code and pointers, less memory. Every project builds for win-x86
-       whatever platform the solution or the command line passes, except the source generators (netstandard analyzers). -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'ShareX.Roslyn'">
+       whatever platform the solution or the command line passes, except the build-time tools that run in the SDK's own process
+       architecture: the source generators (netstandard analyzers) and the theme compiler. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'ShareX.Roslyn' and '$(MSBuildProjectName)' != 'ShareX.ThemeCompiler'">
     <RuntimeIdentifier>win-x86</RuntimeIdentifier>
     <PlatformTarget>x86</PlatformTarget>
     <!-- ONNX Runtime has no 32-bit native library, so OCR and background removal cannot run (OCR reports it).
          Do not copy the DirectML libraries of the Microsoft.AI.DirectML package, which are only for ONNX Runtime. -->
     <Microsoft_AI_DirectML_SkipLibraryCopy>true</Microsoft_AI_DirectML_SkipLibraryCopy>
     <Microsoft_AI_DirectML_SkipDebugLayerCopy>true</Microsoft_AI_DirectML_SkipDebugLayerCopy>
+  </PropertyGroup>
+  <!-- A theme project built for a caller (ShareX.ThemeCore/BuildThemes.targets): its own output and intermediate folders per
+       caller, so ShareX and ShareX.ImageEditor.App building it in parallel do not write the same files. -->
+  <PropertyGroup Condition="'$(ShareXThemeCaller)' != '' and '$(ArtifactsPath)' != ''">
+    <ArtifactsPivots>$(Configuration.ToLowerInvariant())_$(ShareXThemeCaller.ToLowerInvariant())</ArtifactsPivots>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ShareXThemeCaller)' != '' and '$(ArtifactsPath)' == ''">
+    <OutputPath>bin\$(Configuration)\$(ShareXThemeCaller)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\$(ShareXThemeCaller)\</IntermediateOutputPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Steam'">
     <DefineConstants>$(DefineConstants);STEAM</DefineConstants>
@@ -38,7 +48,7 @@
     <DebugSymbols>true</DebugSymbols>
     <Optimize>false</Optimize>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ShareX.Roslyn' and '$(MSBuildProjectName)' != 'ShareX.Setup' and '$(MSBuildProjectName)' != 'ShareX.Steam' and '$(MSBuildProjectName)' != 'ShareX.NativeMessagingHost'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ShareX.Roslyn' and '$(MSBuildProjectName)' != 'ShareX.Setup' and '$(MSBuildProjectName)' != 'ShareX.Steam' and '$(MSBuildProjectName)' != 'ShareX.NativeMessagingHost' and '$(MSBuildProjectName)' != 'ShareX.ThemeCompiler'">
     <!-- Source generators (enum JSON converters, copy methods, ...) that replace runtime reflection. -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)ShareX.Roslyn/ShareX.Roslyn.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" />
   </ItemGroup>

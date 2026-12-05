@@ -99,6 +99,17 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration "${{ matrix.configuration }}" -p:Platform="${{ matrix.platform }}" --self-contained true /m "${{ env.SOLUTION_FILE_PATH }}"
 
+      - name: Check theme DLLs
+        # The looks and the editors' styles are native DLLs built beside ShareX.exe for this platform (ShareX.ThemeCore/BuildThemes.targets);
+        # an exe without them cannot start, so a build that did not make them fails here rather than at run time.
+        run: |
+          $out = "ShareX\bin\${{ matrix.configuration }}\${{ env.RUNTIME_ID }}"
+          foreach ($name in "Modern", "Legacy", "Editors") {
+            if (-not (Test-Path "$out\ShareX.Themes.$name.dll")) {
+              throw "ShareX.Themes.$name.dll was not built into $out."
+            }
+          }
+
       - name: Publish
         # Publishes into the build output so ReadyToRun precompiles the assemblies that get packaged and signed
         if: matrix.configuration == 'Release' || matrix.configuration == 'Steam' || matrix.configuration == 'MicrosoftStore'

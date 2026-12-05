@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The theme compiler: a build-time tool (never shipped) that runs a theme's compiled AXAML in Avalonia's headless
+         platform, walks the objects it makes (dictionaries, control themes, styles, templates instantiated, bindings,
+         geometries recorded as commands) and writes the C# of the theme DLL: code that makes the same objects through
+         ShareX's host table, by the ids of ShareX's theme surface (generated at ShareX's build from Avalonia's public surface
+         and ShareX's views: ShareX.Roslyn/ThemeSurface, read from ShareX's IL). Run by
+         ShareX.ThemeCore/Theme.targets. Reflection is fine here: none of it runs in ShareX. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <RootNamespace>ShareX.ThemeCompiler</RootNamespace>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- A build tool for the host, not shipped: no AOT, trimming or single-file analysis. -->
+        <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+        <EnableAotAnalyzer>false</EnableAotAnalyzer>
+        <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+        <!-- Avalonia's unstable and private APIs (the render interface, the geometry builders) are what it records. -->
+        <NoWarn>$(NoWarn);AVP1000;AVP1001;AVA3001;CS0618</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Headless" />
+        <PackageReference Include="Mono.Cecil" />
+    </ItemGroup>
+</Project>

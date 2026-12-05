@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>WinExe</OutputType>
@@ -22,4 +22,7 @@
     <ProjectReference Include="..\ShareX.Avalonia\ShareX.Avalonia.csproj" />
     <ProjectReference Include="..\ShareX.ImageEditor\ShareX.ImageEditor.csproj" />
   </ItemGroup>
+
+  <!-- The looks (theme DLLs beside the exe, which the app loads at start): built after the app's IL, as ShareX.exe's are. -->
+  <Import Project="..\ShareX.ThemeCore\BuildThemes.targets" />
 </Project>
