@@ -23,48 +23,7 @@
 
 #endregion License Information (GPL v3)
 
-using System.ComponentModel;
-using System.Reflection;
-
 namespace ShareX.ImageEditor.Core.ImageEffects.Helpers;
-
-public static class TypeExtensions
-{
-    /// <summary>
-    /// Gets the Description attribute value for an enum value
-    /// </summary>
-    public static string GetDescription(this Enum value)
-    {
-        FieldInfo? fi = value.GetType().GetField(value.ToString());
-
-        if (fi != null)
-        {
-            DescriptionAttribute[] attributes = (DescriptionAttribute[])fi.GetCustomAttributes(typeof(DescriptionAttribute), false);
-
-            if (attributes.Length > 0)
-            {
-                return attributes[0].Description;
-            }
-        }
-
-        return value.ToString();
-    }
-
-    /// <summary>
-    /// Gets the Description attribute value for a Type
-    /// </summary>
-    public static string GetDescription(this Type type)
-    {
-        DescriptionAttribute[] attributes = (DescriptionAttribute[])type.GetCustomAttributes(typeof(DescriptionAttribute), false);
-
-        if (attributes.Length > 0)
-        {
-            return attributes[0].Description;
-        }
-
-        return type.Name;
-    }
-}
 
 public static class StringExtensions
 {

@@ -24,7 +24,6 @@
 #endregion License Information (GPL v3)
 
 using ShareX.ImageEditor.Core.ImageEffects;
-using System.Diagnostics.CodeAnalysis;
 
 namespace ShareX.ImageEditor.Presentation.Effects;
 
@@ -34,27 +33,13 @@ internal static class DiscoveredEffectRegistry
 
     public static IReadOnlyList<EffectDefinition> Definitions => _definitions.Value;
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Effect types live in ShareX.ImageEditor, which is rooted with TrimmerRootAssembly.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Effect types live in ShareX.ImageEditor, which is rooted with TrimmerRootAssembly.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Effect types live in ShareX.ImageEditor, which is rooted with TrimmerRootAssembly.")]
     private static IReadOnlyList<EffectDefinition> BuildDefinitions()
     {
         List<EffectDefinition> definitions = [];
 
-        foreach (Type type in typeof(ImageEffectBase).Assembly.GetTypes()
-                     .Where(type => type is { IsAbstract: false, IsClass: true } && typeof(ImageEffectBase).IsAssignableFrom(type)))
+        foreach ((_, Func<ImageEffectBase> create) in ImageEffectTypes.Effects)
         {
-            if (type.GetConstructor(Type.EmptyTypes) == null)
-            {
-                continue;
-            }
-
-            if (Activator.CreateInstance(type) is not ImageEffectBase effect)
-            {
-                continue;
-            }
-
-            definitions.Add(DiscoveredEffectPresentationAdapter.CreateDefinition(effect));
+            definitions.Add(DiscoveredEffectPresentationAdapter.CreateDefinition(create(), create));
         }
 
         return definitions

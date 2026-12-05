@@ -350,14 +350,8 @@ namespace ShareX.ImageEditor.Presentation.Views
 
         private static string GetVersionString()
         {
+            // Assembly attributes such as AssemblyInformationalVersion are not kept by the trimmer, the assembly name version is.
             var asm = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
-
-            var info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-            if (!string.IsNullOrEmpty(info?.InformationalVersion))
-            {
-                return info.InformationalVersion;
-            }
-
             var version = asm.GetName().Version;
             return version?.ToString() ?? string.Empty;
         }

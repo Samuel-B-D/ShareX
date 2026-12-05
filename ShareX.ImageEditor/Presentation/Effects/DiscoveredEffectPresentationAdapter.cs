@@ -24,17 +24,13 @@
 #endregion License Information (GPL v3)
 
 using ShareX.ImageEditor.Core.ImageEffects;
-using System.Diagnostics.CodeAnalysis;
 
 namespace ShareX.ImageEditor.Presentation.Effects;
 
 internal static class DiscoveredEffectPresentationAdapter
 {
-    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Effect types live in ShareX.ImageEditor, which is rooted with TrimmerRootAssembly.")]
-    public static EffectDefinition CreateDefinition(ImageEffectBase effect)
+    public static EffectDefinition CreateDefinition(ImageEffectBase effect, Func<ImageEffectBase> create)
     {
-        Type effectType = effect.GetType();
-
         return new EffectDefinition(
             effect.Id,
             effect.Name,
@@ -42,7 +38,7 @@ internal static class DiscoveredEffectPresentationAdapter
             effect.IconKey,
             effect.Description,
             effect.Category,
-            () => (ImageEffect)Activator.CreateInstance(effectType)!,
+            create,
             [],
             effect.Parameters,
             applyImmediately: effect.ExecutionMode == EffectExecutionMode.Immediate);

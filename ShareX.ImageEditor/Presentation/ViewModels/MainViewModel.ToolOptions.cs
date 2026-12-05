@@ -37,7 +37,6 @@ namespace ShareX.ImageEditor.Presentation.ViewModels
     {
         private static EditorTool? _sessionLastUsedAnnotationTool;
         private const string DefaultAnnotationFontFamily = "Segoe UI";
-        private const string SpotlightBlurOptionPropertyName = "SpotlightBlur";
         private static readonly IReadOnlyList<string> _availableFontFamilies = BuildAvailableFontFamilies();
         private static readonly IReadOnlyList<TextHorizontalAlignment> _availableTextHorizontalAlignments = BuildAvailableTextHorizontalAlignments();
         private static readonly IReadOnlyList<BorderStyle> _availableBorderStyles = BuildAvailableBorderStyles();
@@ -45,7 +44,6 @@ namespace ShareX.ImageEditor.Presentation.ViewModels
         private static readonly IReadOnlyList<CursorType> _availableCursorTypes = BuildAvailableCursorTypes();
         private static readonly IReadOnlyList<int> _availableStepStartNumbers = Enumerable.Range(1, 10).ToArray();
         private static readonly IReadOnlyList<StepType> _availableStepTypes = BuildAvailableStepTypes();
-        private static readonly PropertyInfo? _spotlightBlurOptionProperty = typeof(ImageEditorOptions).GetProperty(SpotlightBlurOptionPropertyName);
 
         public IReadOnlyList<string> AvailableFontFamilies => _availableFontFamilies;
         public IReadOnlyList<TextHorizontalAlignment> AvailableTextHorizontalAlignments => _availableTextHorizontalAlignments;
@@ -595,39 +593,10 @@ namespace ShareX.ImageEditor.Presentation.ViewModels
             }
         }
 
-        private float GetSpotlightBlurOption()
-        {
-            object? value = _spotlightBlurOptionProperty?.GetValue(Options);
+        // Accessed directly: it used to be looked up by name with PropertyInfo, which the trimmer cannot follow.
+        private float GetSpotlightBlurOption() => Options.SpotlightBlur;
 
-            return value switch
-            {
-                float floatValue => floatValue,
-                double doubleValue => (float)doubleValue,
-                int intValue => intValue,
-                _ => 0
-            };
-        }
-
-        private void SetSpotlightBlurOption(float value)
-        {
-            if (_spotlightBlurOptionProperty == null || !_spotlightBlurOptionProperty.CanWrite)
-            {
-                return;
-            }
-
-            if (_spotlightBlurOptionProperty.PropertyType == typeof(float))
-            {
-                _spotlightBlurOptionProperty.SetValue(Options, value);
-            }
-            else if (_spotlightBlurOptionProperty.PropertyType == typeof(double))
-            {
-                _spotlightBlurOptionProperty.SetValue(Options, (double)value);
-            }
-            else if (_spotlightBlurOptionProperty.PropertyType == typeof(int))
-            {
-                _spotlightBlurOptionProperty.SetValue(Options, (int)MathF.Round(value));
-            }
-        }
+        private void SetSpotlightBlurOption(float value) => Options.SpotlightBlur = value;
 
         [ObservableProperty]
         private bool _effectEllipse;
