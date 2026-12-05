@@ -160,6 +160,13 @@ internal static class MemorySqueeze
                 continue;
             }
 
+            // The prewarmed region capture window stays "visible" while DWM cloaks it: it is not on screen.
+            if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle()?.Handle is IntPtr handle &&
+                NativeMethods.IsWindowCloaked(handle))
+            {
+                continue;
+            }
+
             anyShown = true;
             if (window.IsActive)
             {
