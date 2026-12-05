@@ -31,11 +31,11 @@ namespace ShareX.Icons;
 /// <summary>A ShareX icon: an SVG drawing on a square grid, scaled to whatever size it is shown at.</summary>
 public sealed class VectorIcon
 {
-    private readonly SvgIconDrawing? _drawing;
+    private readonly IconDrawing? _drawing;
     private readonly LegacyIcon? _legacy;
 
     /// <summary>A modern icon, drawn in the Foreground; the grid is the drawing's viewBox.</summary>
-    internal VectorIcon(SvgIconDrawing drawing)
+    internal VectorIcon(IconDrawing drawing)
     {
         GridSize = drawing.Width;
         _drawing = drawing;

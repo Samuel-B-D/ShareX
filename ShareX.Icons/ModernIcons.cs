@@ -23,13 +23,14 @@
 
 #endregion License Information (GPL v3)
 
+using ShareX.Icons.Data;
 using System.Collections.Concurrent;
 
 namespace ShareX.Icons;
 
 /// <summary>
 /// The icons of the <see cref="IconPack.Modern"/> pack: line art drawn in the Foreground, as SVG files in the Modern
-/// folder named after their key (app/camera is app.camera.svg), embedded in this assembly.
+/// folder named after their key (app/camera is app.camera.svg), compiled at build time into <see cref="ModernIconData"/>.
 /// </summary>
 /// <remarks>
 /// The interface icons (<see cref="AppIcons"/>, <see cref="ImageEditorIcons"/>, <see cref="ImageEffectIcons"/>) are
@@ -55,5 +56,5 @@ internal static class ModernIcons
 
     /// <summary>The icon with key <paramref name="key"/>, or null if it is not a ShareX icon key.</summary>
     public static VectorIcon? Find(string key) => Icons.GetOrAdd(key, static key =>
-        IconResources.Find("Modern", key.Replace('/', '.')) is SvgIconDrawing drawing ? new VectorIcon(drawing) : null);
+        IconDrawing.Read(ModernIconData.Find(key.Replace('/', '.'))) is IconDrawing drawing ? new VectorIcon(drawing) : null);
 }

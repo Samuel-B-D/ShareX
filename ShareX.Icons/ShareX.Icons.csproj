@@ -11,8 +11,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- WithCulture="false": names like app.sun.svg would otherwise be read as a culture ("sun") and go to a satellite assembly. -->
-    <EmbeddedResource Include="Modern\*.svg" LogicalName="ShareX.Icons.Modern.%(Filename)%(Extension)" WithCulture="false" />
-    <EmbeddedResource Include="Legacy\*.svg" LogicalName="ShareX.Icons.Legacy.%(Filename)%(Extension)" WithCulture="false" />
+    <!--
+      The SVG files are not shipped: ShareX.Roslyn's IconGenerator compiles each pack into drawing data at build time (a
+      ShareX.Icons.Data.{IconPack}IconData class per pack, no SVG parsing at run time). A pack is every file with the same
+      IconPack metadata, so a pack can move to a project of its own with its folder.
+    -->
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="IconPack" />
+    <AdditionalFiles Include="Modern\*.svg" IconPack="Modern" />
+    <AdditionalFiles Include="Legacy\*.svg" IconPack="Legacy" />
+    <AdditionalFiles Include="Flags\*.svg" IconPack="Flag" />
   </ItemGroup>
 </Project>

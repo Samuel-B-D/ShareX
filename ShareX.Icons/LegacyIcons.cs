@@ -25,12 +25,13 @@
 
 using Avalonia;
 using Avalonia.Media;
+using ShareX.Icons.Data;
 
 namespace ShareX.Icons;
 
 /// <summary>
 /// The icons of the <see cref="IconPack.Legacy"/> pack: full-colour icons, as SVG files in the Legacy folder named
-/// after their key like the <see cref="ModernIcons"/> (app/camera is app.camera.svg), embedded in this assembly. A
+/// after their key like the <see cref="ModernIcons"/> (app/camera is app.camera.svg), compiled at build time into <see cref="LegacyIconData"/>. A
 /// file with the -white suffix (app.camera-white.svg) is the version for dark backgrounds. Every key has a legacy
 /// icon except the <see cref="IsModernOnly">modern-only</see> ones; see README.md in this project.
 /// </summary>
@@ -67,7 +68,7 @@ internal static class LegacyIcons
     {
         string name = key.Replace('/', '.');
 
-        if (IsModernOnly(key) || GetDrawing(name) is not SvgIconDrawing light)
+        if (IsModernOnly(key) || GetDrawing(name) is not IconDrawing light)
         {
             return null;
         }
@@ -75,18 +76,18 @@ internal static class LegacyIcons
         return new VectorIcon(modern.GridSize, new LegacyIcon(light, GetDrawing(name + DarkSuffix)));
     }
 
-    private static SvgIconDrawing? GetDrawing(string name) => IconResources.Find("Legacy", name);
+    private static IconDrawing? GetDrawing(string name) => IconDrawing.Read(LegacyIconData.Find(name));
 }
 
 /// <summary>
 /// A legacy icon, with its version for dark backgrounds when it has one, chosen when the icon is shown in a dark
 /// theme, or, when the theme is not known, drawn in a light Foreground.
 /// </summary>
-internal sealed class LegacyIcon(SvgIconDrawing light, SvgIconDrawing? dark)
+internal sealed class LegacyIcon(IconDrawing light, IconDrawing? dark)
 {
     public void Draw(DrawingContext context, Rect bounds, IBrush foreground, bool? darkTheme)
     {
-        SvgIconDrawing drawing = dark != null && (darkTheme ?? IsLight(foreground)) ? dark : light;
+        IconDrawing drawing = dark != null && (darkTheme ?? IsLight(foreground)) ? dark : light;
         drawing.Draw(context, bounds, foreground);
     }
 

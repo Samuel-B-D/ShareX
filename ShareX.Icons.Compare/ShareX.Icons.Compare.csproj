@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Development tool, not part of ShareX.sln and never shipped: renders every icon of both packs and every flag with the
+    compiled data (ShareX.Icons) and with the SVG parser that ShareX used before the icons were compiled at build time
+    (OldSvgIconDrawing.cs, reading the SVG files from disk), headless with Skia, and compares the bitmaps exactly.
+    Run: dotnet run (project ShareX.Icons.Compare, Release, Platform x64), optionally with the ShareX.Icons folder as the argument.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>x64;ARM64</Platforms>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Skia" VersionOverride="12.2.0" />
+    <ProjectReference Include="..\ShareX.Icons\ShareX.Icons.csproj" />
+  </ItemGroup>
+</Project>
