@@ -6,6 +6,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:ShareX.Tools"
         xmlns:controls="using:ShareX.Tools.Controls"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:localization="using:ShareX.Tools.Localization"
         mc:Ignorable="d" d:DesignWidth="1080" d:DesignHeight="760"
         x:Class="ShareX.Tools.NetworkMonitorWindow"
@@ -47,22 +48,7 @@
             <Setter Property="Background" Value="{DynamicResource ShareX.Brush.Status.Error}"/>
         </Style>
         <Style Selector="Border.status-dot.pinging">
-            <Style.Animations>
-                <Animation Duration="0:0:0.6">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="35%">
-                        <Setter Property="Opacity" Value="0.2"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="70%">
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
+            <Setter Property="motion:FramePulse.Mode" Value="Ping"/>
         </Style>
         <Style Selector="ListBox.event-list ListBoxItem">
             <Setter Property="Padding" Value="0"/>

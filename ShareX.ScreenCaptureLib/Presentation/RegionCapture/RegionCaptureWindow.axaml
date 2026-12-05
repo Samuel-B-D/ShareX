@@ -3,6 +3,7 @@
         xmlns:views="using:ShareX.ImageEditor.Presentation.Views"
         xmlns:editorControls="using:ShareX.ImageEditor.Presentation.Controls"
         xmlns:capture="using:ShareX.ScreenCaptureLib.Presentation.RegionCapture"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:localization="using:ShareX.ScreenCaptureLib.Localization"
         x:Class="ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCaptureWindow"
         WindowDecorations="None"
@@ -17,12 +18,8 @@
             <Setter Property="RenderTransform" Value="translateY(0px)"/>
             <Setter Property="RenderTransformOrigin" Value="50%,0%"/>
             <Setter Property="IsHitTestVisible" Value="True"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
-                </Transitions>
-            </Setter>
+            <Setter Property="motion:FrameTransitions.Targets" Value="Opacity,RenderTransform"/>
+            <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.2"/>
 
             <Style Selector="^ Border.toolbar-drag-handle">
                 <Setter Property="Width" Value="14"/>
