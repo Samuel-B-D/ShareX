@@ -210,5 +210,6 @@ internal static class Program
         }
 
         DebugHelper.WriteLine("Hotkey host init finished.");
+        MemorySqueeze.AfterStart();
     }
 }

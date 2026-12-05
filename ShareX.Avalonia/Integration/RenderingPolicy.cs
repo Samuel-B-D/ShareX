@@ -55,6 +55,24 @@ public static class RenderingPolicy
     /// <summary>How long the GPU is kept after the last heavy window closed.</summary>
     public static TimeSpan Linger { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>Raised (on any thread) once the UI went back to the CPU after the linger time: the GPU memory is free.</summary>
+    public static event Action? SwitchedToCpu;
+
+    /// <summary>
+    /// Whether the UI is on the GPU, or about to be, and will go back to the CPU by itself (Automatic mode): a squeeze of
+    /// memory waits for <see cref="SwitchedToCpu"/> then, so that it also gets the GPU's memory back.
+    /// </summary>
+    public static bool WillLeaveGpu
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _mode == GpuAccelerationMode.Automatic && (_leases != 0 || GpuRenderer.IsOnGpu || GpuRenderer.IsSwitching);
+            }
+        }
+    }
+
     /// <summary>The setting. Changing it applies at once (UI thread).</summary>
     public static GpuAccelerationMode Mode
     {
@@ -168,6 +186,7 @@ public static class RenderingPolicy
         }
 
         await GpuRenderer.SwitchToCpuAsync();
+        SwitchedToCpu?.Invoke();
 
         // A window opened while the UI was going back: it asked for the GPU too early to be heard.
         bool wanted;

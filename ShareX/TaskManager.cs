@@ -305,6 +305,7 @@ namespace ShareX
             finally
             {
                 TaskChanged?.Invoke(task);
+                MemorySqueeze.OnTaskCompleted();
 
                 if (!IsBusy && StartupOptions.AutoClose)
                 {
