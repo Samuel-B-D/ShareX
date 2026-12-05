@@ -24,6 +24,7 @@
 #endregion License Information (GPL v3)
 
 using Avalonia.Media.Imaging;
+using ShareX.ImageEditor.Integration;
 using SkiaSharp;
 using System.Runtime.InteropServices;
 using Vortice.Direct2D1;
@@ -53,6 +54,8 @@ public static class WindowsEmojiBitmapRenderer
 
     static WindowsEmojiBitmapRenderer()
     {
+        ImageEditorCaches.ReleaseRequested += ReleaseCaches;
+
         if (!OperatingSystem.IsWindows())
         {
             return;
@@ -306,6 +309,15 @@ public static class WindowsEmojiBitmapRenderer
 
             StickerCache[cacheKey] = renderedBitmap.Copy();
             return renderedBitmap;
+        }
+    }
+
+    private static void ReleaseCaches()
+    {
+        lock (SyncRoot)
+        {
+            PreviewCache.Clear();
+            ClearStickerCache();
         }
     }
 
