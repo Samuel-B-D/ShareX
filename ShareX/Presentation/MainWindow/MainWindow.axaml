@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:controls="using:ShareX.AvaloniaUI.Controls"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:icons="using:ShareX.Icons"
         xmlns:res="using:ShareX.Localization"
         xmlns:local="using:ShareX"
@@ -190,12 +191,9 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.32" Easing="CubicEaseOut"/>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="CubicEaseOut"/>
-                </Transitions>
-            </Setter>
+            <Setter Property="motion:FrameTransitions.Targets" Value="Opacity,RenderTransform"/>
+            <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.32"/>
+            <Setter Property="motion:FrameTransitions.EaseOut" Value="True"/>
             <Style Selector="^.moon">
                 <Setter Property="RenderTransform" Value="translateY(20px) rotate(-45deg)"/>
             </Style>

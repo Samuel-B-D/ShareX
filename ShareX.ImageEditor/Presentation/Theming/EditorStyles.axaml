@@ -2,6 +2,7 @@
         x:Class="ShareX.ImageEditor.Presentation.Theming.EditorStyles"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:iconControls="using:ShareX.AvaloniaUI.Controls"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:controls="using:ShareX.ImageEditor.Presentation.Controls">
     <StyleInclude Source="avares://ShareX.ImageEditor/Presentation/Controls/EffectSlider.axaml" />
     <!-- Default picker widths. Kept as styles rather than local values so the
@@ -32,11 +33,8 @@
     <Style Selector="iconControls|IconPresenter.dropdown-chevron">
         <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
         <Setter Property="RenderTransform" Value="rotate(0deg)"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="RenderTransform"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.16"/>
 
         <Style Selector="^.open">
             <Setter Property="RenderTransform" Value="rotate(180deg)"/>
@@ -49,13 +47,8 @@
         <Setter Property="ClipToBounds" Value="True"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="RenderTransform" Value="translateX(0px)"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Width" Duration="0:0:0.22"/>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="Width,Opacity,RenderTransform"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.22"/>
 
         <Style Selector="^.left">
             <Setter Property="RenderTransform" Value="translateX(-18px)"/>
@@ -99,12 +92,8 @@
     <Style Selector="Border.editor-toolbar-host">
         <Setter Property="Opacity" Value="1"/>
         <Setter Property="RenderTransform" Value="translateY(0px)"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="Opacity,RenderTransform"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.2"/>
 
         <Style Selector="^.top">
             <Setter Property="RenderTransformOrigin" Value="50%,0%"/>
@@ -128,11 +117,8 @@
     <Style Selector="Grid.overlay-scrim">
         <Setter Property="Background" Value="{DynamicResource ShareX.Brush.Overlay.Soft}"/>
         <Setter Property="Opacity" Value="0"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="Opacity"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.18"/>
 
         <Style Selector="^.open">
             <Setter Property="Opacity" Value="1"/>

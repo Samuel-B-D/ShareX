@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="using:ShareX.Icons"
         xmlns:controls="using:ShareX.AvaloniaUI.Controls"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:localization="using:ShareX.HistoryLib.Localization"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -51,16 +52,7 @@
         </Style>
         <Style Selector="controls|IconPresenter.loading-icon">
             <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
-            <Style.Animations>
-                <Animation Duration="0:0:1" IterationCount="Infinite">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="RotateTransform.Angle" Value="0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="RotateTransform.Angle" Value="360"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
+            <Setter Property="motion:FrameSpinner.IsSpinning" Value="True"/>
         </Style>
         <Style Selector="TextBox.dialog-multiline">
             <Setter Property="VerticalContentAlignment" Value="Top"/>
@@ -358,11 +350,7 @@
                                                     Classes="loading-icon"
                                                     FontSize="44"
                                                     Foreground="{DynamicResource ShareX.Brush.Accent.Icon}"
-                                                    HorizontalAlignment="Center">
-                                <controls:IconPresenter.RenderTransform>
-                                    <RotateTransform Angle="0"/>
-                                </controls:IconPresenter.RenderTransform>
-                            </controls:IconPresenter>
+                                                    HorizontalAlignment="Center"/>
                             <TextBlock Text="{x:Static localization:Strings.HistoryWindows_Loading}"
                                        FontWeight="Normal"
                                        Foreground="{DynamicResource ShareX.Brush.Text.Secondary}"/>
