@@ -27,6 +27,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ShareX.HelpersLib;
 
@@ -74,7 +75,7 @@ public sealed class ExportOptions
 }
 
 /// <summary>Reads and writes sprites: the project format, images, animations and sprite sheets.</summary>
-public static class SpriteFile
+public static partial class SpriteFile
 {
     public const string ProjectExtension = ".sxpixel";
 
@@ -84,14 +85,13 @@ public static class SpriteFile
 
     public static bool IsSupported(string path) => IsProject(path) || ImageExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() }
-    };
-
     // ------------------------------------------------------------------ project format
+
+    [JsonSourceGenerationOptions(WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true)]
+    [JsonSerializable(typeof(ProjectDto))]
+    private sealed partial class ProjectJsonContext : JsonSerializerContext
+    {
+    }
 
     private sealed class ProjectDto
     {
@@ -237,7 +237,7 @@ public static class SpriteFile
         {
             using (Stream entry = zip.CreateEntry("sprite.json", CompressionLevel.Optimal).Open())
             {
-                JsonSerializer.Serialize(entry, dto, JsonOptions);
+                JsonSerializer.Serialize(entry, dto, ProjectJsonContext.Default.ProjectDto);
             }
             for (int i = 0; i < pending.Count; i++)
             {
@@ -284,7 +284,7 @@ public static class SpriteFile
         ProjectDto dto;
         using (Stream entry = json.Open())
         {
-            dto = JsonSerializer.Deserialize<ProjectDto>(entry, JsonOptions) ?? throw new InvalidDataException();
+            dto = JsonSerializer.Deserialize(entry, ProjectJsonContext.Default.ProjectDto) ?? throw new InvalidDataException();
         }
         if (dto.Width < 1 || dto.Height < 1 || dto.Width > Sprite.MaxSize || dto.Height > Sprite.MaxSize) throw new InvalidDataException();
         Sprite sprite = new(dto.Width, dto.Height) { Title = Path.GetFileNameWithoutExtension(path), FilePath = path };
@@ -777,43 +777,57 @@ public static class SpriteFile
         if (!options.WriteMetadata) return;
         int scale = Math.Max(1, options.Scale);
         string name = Path.GetFileNameWithoutExtension(path);
-        var metadata = new
+        // Built as a JsonObject rather than serialized from anonymous types: reflection based serialization is not
+        // trimming or NativeAOT safe.
+        JsonObject metadata = new()
         {
-            frames = cells.Select((c, i) => new
+            ["frames"] = new JsonArray(cells.Select((c, i) => (JsonNode)new JsonObject
             {
-                filename = $"{name} {i}",
-                frame = new { x = c.Frame.Left, y = c.Frame.Top, w = c.Frame.Width, h = c.Frame.Height },
-                rotated = false,
-                trimmed = options.Trim,
-                spriteSourceSize = new { x = c.Source.Left, y = c.Source.Top, w = c.Source.Width, h = c.Source.Height },
-                sourceSize = new { w = c.SourceWidth, h = c.SourceHeight },
-                duration = sprite.Frames[options.Frames[i]].Duration
-            }).ToList(),
-            meta = new
+                ["filename"] = $"{name} {i}",
+                ["frame"] = Rect(c.Frame.Left, c.Frame.Top, c.Frame.Width, c.Frame.Height),
+                ["rotated"] = false,
+                ["trimmed"] = options.Trim,
+                ["spriteSourceSize"] = Rect(c.Source.Left, c.Source.Top, c.Source.Width, c.Source.Height),
+                ["sourceSize"] = new JsonObject { ["w"] = c.SourceWidth, ["h"] = c.SourceHeight },
+                ["duration"] = sprite.Frames[options.Frames[i]].Duration
+            }).ToArray()),
+            ["meta"] = new JsonObject
             {
-                app = "ShareX Pixel Editor",
-                image = Path.GetFileName(path),
-                format = "RGBA8888",
-                size = new { w = sheet.Width, h = sheet.Height },
-                scale = scale.ToString(CultureInfo.InvariantCulture),
-                frameTags = sprite.Tags.Select(t => new { name = t.Name, from = t.From, to = t.To, direction = t.Direction.ToString().ToLowerInvariant(), color = "#" + Argb.ToHex(t.Color) }).ToList(),
-                slices = sprite.Slices.Select(s => new
+                ["app"] = "ShareX Pixel Editor",
+                ["image"] = Path.GetFileName(path),
+                ["format"] = "RGBA8888",
+                ["size"] = new JsonObject { ["w"] = sheet.Width, ["h"] = sheet.Height },
+                ["scale"] = scale.ToString(CultureInfo.InvariantCulture),
+                ["frameTags"] = new JsonArray(sprite.Tags.Select(t => (JsonNode)new JsonObject
                 {
-                    name = s.Name,
-                    color = "#" + Argb.ToHex(s.Color),
-                    keys = new[]
+                    ["name"] = t.Name,
+                    ["from"] = t.From,
+                    ["to"] = t.To,
+                    ["direction"] = t.Direction.ToString().ToLowerInvariant(),
+                    ["color"] = "#" + Argb.ToHex(t.Color)
+                }).ToArray()),
+                ["slices"] = new JsonArray(sprite.Slices.Select(s =>
+                {
+                    JsonObject key = new()
                     {
-                        new
-                        {
-                            frame = 0,
-                            bounds = new { x = s.Bounds.Left * scale, y = s.Bounds.Top * scale, w = s.Bounds.Width * scale, h = s.Bounds.Height * scale },
-                            center = s.Center is SKRectI c ? new { x = c.Left * scale, y = c.Top * scale, w = c.Width * scale, h = c.Height * scale } : null,
-                            pivot = s.Pivot is SKPointI p ? new { x = p.X * scale, y = p.Y * scale } : null
-                        }
-                    }
-                }).ToList()
+                        ["frame"] = 0,
+                        ["bounds"] = Rect(s.Bounds.Left * scale, s.Bounds.Top * scale, s.Bounds.Width * scale, s.Bounds.Height * scale)
+                    };
+                    if (s.Center is SKRectI c) key["center"] = Rect(c.Left * scale, c.Top * scale, c.Width * scale, c.Height * scale);
+                    if (s.Pivot is SKPointI p) key["pivot"] = new JsonObject { ["x"] = p.X * scale, ["y"] = p.Y * scale };
+                    return (JsonNode)new JsonObject
+                    {
+                        ["name"] = s.Name,
+                        ["color"] = "#" + Argb.ToHex(s.Color),
+                        ["keys"] = new JsonArray(key)
+                    };
+                }).ToArray())
             }
         };
-        File.WriteAllText(Path.ChangeExtension(path, ".json"), JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }));
+        File.WriteAllText(Path.ChangeExtension(path, ".json"), metadata.ToJsonString(IndentedJsonOptions));
+
+        static JsonObject Rect(int x, int y, int w, int h) => new() { ["x"] = x, ["y"] = y, ["w"] = w, ["h"] = h };
     }
+
+    internal static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
 }

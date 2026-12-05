@@ -60,6 +60,7 @@
     <TrimmerRootAssembly Include="ShareX.ImageEditor" />
     <TrimmerRootAssembly Include="ShareX.ImageEffectsLib" />
     <TrimmerRootAssembly Include="ShareX.PhotoEditor" />
+    <TrimmerRootAssembly Include="ShareX.PixelEditor" />
     <TrimmerRootAssembly Include="ShareX.ScreenCaptureLib" />
     <TrimmerRootAssembly Include="ShareX.ScreenRecordingLib" />
     <TrimmerRootAssembly Include="ShareX.Tools" />

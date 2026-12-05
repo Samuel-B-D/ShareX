@@ -430,9 +430,11 @@ public partial class ImageEffectOptionsPanel : UserControl
     {
         long current = value == null ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
         WrapPanel panel = new() { Orientation = Orientation.Horizontal };
-        foreach (object flag in Enum.GetValues(type))
+        // GetValuesAsUnderlyingType, not GetValues(Type): an array of a runtime enum type needs dynamic code under NativeAOT.
+        foreach (object raw in Enum.GetValuesAsUnderlyingType(type))
         {
-            long bit = Convert.ToInt64(flag, CultureInfo.InvariantCulture);
+            object flag = Enum.ToObject(type, raw);
+            long bit = Convert.ToInt64(raw, CultureInfo.InvariantCulture);
             if (bit == 0 || (bit & (bit - 1)) != 0) continue;
             CheckBox box = new()
             {

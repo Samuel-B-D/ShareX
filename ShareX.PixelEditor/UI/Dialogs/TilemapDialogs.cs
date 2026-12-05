@@ -23,7 +23,7 @@
 
 #endregion License Information (GPL v3)
 
-using System.Text.Json;
+using System.Text.Json.Nodes;
 using ShareX.PixelEditor.UI.Commands;
 
 namespace ShareX.PixelEditor.UI.Dialogs;
@@ -95,24 +95,25 @@ public static class TilemapDialogs
             int columns = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(count)));
             File.WriteAllBytes(path, SpriteFile.EncodeImage(Tilemaps.RenderTileset(set, columns), ".png", 100));
             int mapColumns = set.Columns(sprite.Width), mapRows = set.Rows(sprite.Height);
-            var metadata = new
+            // Built as a JsonObject: reflection based serialization of anonymous types is not trimming or NativeAOT safe.
+            JsonObject metadata = new()
             {
-                image = Path.GetFileName(path),
-                tileWidth = set.TileWidth,
-                tileHeight = set.TileHeight,
-                tileCount = set.Tiles.Count - 1,
-                columns,
-                mapWidth = mapColumns,
-                mapHeight = mapRows,
+                ["image"] = Path.GetFileName(path),
+                ["tileWidth"] = set.TileWidth,
+                ["tileHeight"] = set.TileHeight,
+                ["tileCount"] = set.Tiles.Count - 1,
+                ["columns"] = columns,
+                ["mapWidth"] = mapColumns,
+                ["mapHeight"] = mapRows,
                 // 0 is an empty cell; tile n is the n-th tile of the image, counting from 1, row by row.
-                frames = sprite.Frames.Select((frame, index) => new
+                ["frames"] = new JsonArray(sprite.Frames.Select((frame, index) => (JsonNode)new JsonObject
                 {
-                    frame = index,
-                    duration = frame.Duration,
-                    data = layer.Cels[index]?.Image.Map ?? new int[mapColumns * mapRows]
-                }).ToList()
+                    ["frame"] = index,
+                    ["duration"] = frame.Duration,
+                    ["data"] = new JsonArray((layer.Cels[index]?.Image.Map ?? new int[mapColumns * mapRows]).Select(cell => (JsonNode)cell).ToArray())
+                }).ToArray())
             };
-            File.WriteAllText(Path.ChangeExtension(path, ".json"), JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.ChangeExtension(path, ".json"), metadata.ToJsonString(SpriteFile.IndentedJsonOptions));
             w.SetStatus(string.Format(Strings.Status_Exported, Path.GetFileName(path)));
         }
         catch (Exception ex)
