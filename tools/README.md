@@ -5,7 +5,7 @@
 `./tools/Performance-Tests.ps1` (PowerShell 7, run it directly) measures what a start of ShareX costs and fails when it
 costs more than `benchmark.limits` allows, so every optimization is measured and the next regression is caught.
 
-It publishes ShareX (Release, x64, NativeAOT) to `bin\performance-tests\publish` (skipped when no source is newer than the
+It publishes ShareX (Release, x86, NativeAOT) to `bin\performance-tests\publish` (skipped when no source is newer than the
 published `ShareX.exe`; the build is incremental), runs `ShareX.exe -benchmark <report.json>` once to warm up (a cold
 start, not counted), calibrates the machine, then runs it 5 times (`-Runs`) and checks the average of each measure.
 

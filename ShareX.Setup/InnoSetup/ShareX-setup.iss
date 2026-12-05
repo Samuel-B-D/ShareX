@@ -1,23 +1,11 @@
 #define MyAppName "ShareX"
-#ifndef Platform
-  #define Platform "x64"
-#endif
-#if Platform == "arm64"
-  #define RuntimeId "win-arm64"
-  #define MyArchitecturesAllowed "arm64"
-  #define MyArchitecturesInstallIn64BitMode "arm64"
-#elif Platform == "x86"
-  ; The 32-bit build runs on 32-bit and 64-bit Windows, so any architecture is allowed. On 64-bit Windows it installs
-  ; in 64-bit mode (Program Files, 64-bit registry view) like the x64 build, so the two update each other
-  ; instead of installing side by side. On 32-bit Windows Inno Setup ignores the 64-bit mode.
-  #define RuntimeId "win-x86"
-  #define MyArchitecturesAllowed ""
-  #define MyArchitecturesInstallIn64BitMode "x64compatible"
-#else
-  #define RuntimeId "win-x64"
-  #define MyArchitecturesAllowed "x64compatible"
-  #define MyArchitecturesInstallIn64BitMode "x64compatible"
-#endif
+; ShareX ships only as a 32-bit (x86) process. It runs on 32-bit and 64-bit Windows, so any architecture is allowed.
+; On 64-bit Windows it installs in 64-bit mode (Program Files, 64-bit registry view) like the former x64 build did,
+; so it updates an existing x64 install instead of installing side by side. On 32-bit Windows Inno Setup ignores the 64-bit mode.
+#define Platform "x86"
+#define RuntimeId "win-x86"
+#define MyArchitecturesAllowed ""
+#define MyArchitecturesInstallIn64BitMode "x64compatible"
 #define MyAppRootDirectory "..\.."
 #define MyAppOutputDirectory MyAppRootDirectory + "\Output"
 #define MyAppReleaseDirectory MyAppRootDirectory + "\" + MyAppName + "\bin\Release\" + RuntimeId

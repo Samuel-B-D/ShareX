@@ -57,14 +57,14 @@ namespace ShareX.Setup
 
         private static SetupJobs Job { get; set; } = SetupJobs.Release;
         private static bool Silent { get; set; } = false;
-        private static string Platform { get; set; } = "x64";
+        private static string Platform { get; set; } = "x86";
 
         private static string ParentDir;
         private static string Configuration;
         private static string AppVersion;
         private static string WindowsKitsDir;
 
-        private static string RuntimeId => Platform switch { "arm64" => "win-arm64", "x86" => "win-x86", _ => "win-x64" };
+        private static string RuntimeId => "win-" + Platform;
         private static string SolutionPath => Path.Combine(ParentDir, "ShareX.sln");
         private static string BinDir => Path.Combine(ParentDir, "ShareX", "bin", Configuration, RuntimeId);
         private static string SteamLauncherDir => Path.Combine(ParentDir, "ShareX.Steam", "bin", Configuration);
@@ -280,7 +280,7 @@ namespace ShareX.Setup
                     {
                         FileName = InnoSetupCompilerPath,
                         WorkingDirectory = InnoSetupDir,
-                        Arguments = $"/Q /DPlatform={Platform} \"{fileName}\"",
+                        Arguments = $"/Q \"{fileName}\"",
                         UseShellExecute = false
                     };
 

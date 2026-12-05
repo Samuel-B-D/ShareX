@@ -30,17 +30,9 @@ jobs:
           - Steam
           - MicrosoftStore
           - MicrosoftStoreDebug
+        # ShareX ships only as a 32-bit (x86) process
         platform:
-          - x64
-          - ARM64
           - x86
-        exclude:
-          # Steam configuration doesn't support ARM64
-          - configuration: Steam
-            platform: ARM64
-          # The Steam build stays 64-bit
-          - configuration: Steam
-            platform: x86
 
     env:
       SOLUTION_FILE_PATH: ShareX.sln
@@ -61,7 +53,7 @@ jobs:
 
       - name: Set PLATFORM & RUNTIME_ID
         run: |
-          $platform = switch ("${{ matrix.platform }}") { "ARM64" { "arm64" } "x86" { "x86" } default { "x64" } }
+          $platform = "x86"
           echo "PLATFORM=$platform" >> $env:GITHUB_ENV
           echo "RUNTIME_ID=win-$platform" >> $env:GITHUB_ENV
 
@@ -103,10 +95,6 @@ jobs:
       - name: Restore NuGet packages
         run: |
           dotnet restore --runtime "${{ env.RUNTIME_ID }}" "${{ env.SOLUTION_FILE_PATH }}"
-          if ("${{ matrix.platform }}" -ne "x64") {
-            # ShareX.Setup always builds as x64, so restore win-x64 packages too
-            dotnet restore --runtime "win-x64" "ShareX.Setup\ShareX.Setup.csproj"
-          }
 
       - name: Build
         run: dotnet build --no-restore --configuration "${{ matrix.configuration }}" -p:Platform="${{ matrix.platform }}" --self-contained true /m "${{ env.SOLUTION_FILE_PATH }}"
@@ -120,8 +108,8 @@ jobs:
         run: |
           $archivePath = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
           $extractPath = Join-Path $env:RUNNER_TEMP "ffmpeg"
-          # There is no 32-bit FFmpeg build: the x86 build of ShareX uses the 64-bit ffmpeg.exe, which runs as its own process on 64-bit Windows
-          $ffmpegPlatform = if ("${{ matrix.platform }}" -eq "ARM64") { "winarm64" } else { "win64" }
+          # There is no 32-bit FFmpeg build: ShareX uses the 64-bit ffmpeg.exe, which runs as its own process on 64-bit Windows
+          $ffmpegPlatform = "win64"
           $downloadUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n${{ env.FFMPEG_VERSION }}-latest-$ffmpegPlatform-gpl-${{ env.FFMPEG_VERSION }}.zip"
           Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath
           Expand-Archive -Path $archivePath -DestinationPath $extractPath -Force
@@ -186,16 +174,10 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
-      - name: Build Setup (x64)
-        if: matrix.platform != 'x64'
-        run: |
-          # Build ShareX.Setup and its dependencies for x64 since it can't run as ARM64 on CI
-          dotnet build --configuration "${{ matrix.configuration }}" -p:Platform="x64" --self-contained true "ShareX.Setup\ShareX.Setup.csproj"
-
       - name: Setup
         working-directory: ${{ env.GITHUB_WORKSPACE }}
         run: |
-          & "ShareX.Setup\bin\${{ matrix.configuration }}\win-x64\ShareX.Setup.exe" -silent -job "${{ matrix.configuration }}" -platform "${{ matrix.platform }}"
+          & "ShareX.Setup\bin\${{ matrix.configuration }}\win-x86\ShareX.Setup.exe" -silent -job "${{ matrix.configuration }}" -platform "${{ matrix.platform }}"
 
       - name: Sign setup
         if: >-
@@ -211,40 +193,12 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
-      - name: Upload artifact (Setup-x64)
-        if: matrix.configuration == 'Release' && matrix.platform == 'x64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Setup-x64
-          path: Output\ShareX-${{ env.APP_VERSION }}-setup-${{ env.PLATFORM }}.exe
-
-      - name: Upload artifact (Setup-ARM64)
-        if: matrix.configuration == 'Release' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Setup-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-setup-${{ env.PLATFORM }}.exe
-
       - name: Upload artifact (Setup-x86)
         if: matrix.configuration == 'Release' && matrix.platform == 'x86'
         uses: actions/upload-artifact@v7
         with:
           name: Setup-x86
           path: Output\ShareX-${{ env.APP_VERSION }}-setup-${{ env.PLATFORM }}.exe
-
-      - name: Upload artifact (Portable-x64)
-        if: matrix.configuration == 'Release' && matrix.platform == 'x64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Portable-x64
-          path: Output\ShareX-${{ env.APP_VERSION }}-portable-${{ env.PLATFORM }}.zip
-
-      - name: Upload artifact (Portable-ARM64)
-        if: matrix.configuration == 'Release' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Portable-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-portable-${{ env.PLATFORM }}.zip
 
       - name: Upload artifact (Portable-x86)
         if: matrix.configuration == 'Release' && matrix.platform == 'x86'
@@ -253,20 +207,6 @@ jobs:
           name: Portable-x86
           path: Output\ShareX-${{ env.APP_VERSION }}-portable-${{ env.PLATFORM }}.zip
 
-      - name: Upload artifact (Debug-x64)
-        if: matrix.configuration == 'Debug' && matrix.platform == 'x64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Debug-x64
-          path: Output\ShareX-${{ env.APP_VERSION }}-debug-${{ env.PLATFORM }}.zip
-
-      - name: Upload artifact (Debug-ARM64)
-        if: matrix.configuration == 'Debug' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Debug-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-debug-${{ env.PLATFORM }}.zip
-
       - name: Upload artifact (Debug-x86)
         if: matrix.configuration == 'Debug' && matrix.platform == 'x86'
         uses: actions/upload-artifact@v7
@@ -274,33 +214,12 @@ jobs:
           name: Debug-x86
           path: Output\ShareX-${{ env.APP_VERSION }}-debug-${{ env.PLATFORM }}.zip
 
-      - name: Upload artifact (Steam-x64)
-        if: matrix.configuration == 'Steam' && matrix.platform == 'x64'
+      - name: Upload artifact (Steam-x86)
+        if: matrix.configuration == 'Steam' && matrix.platform == 'x86'
         uses: actions/upload-artifact@v7
         with:
-          name: Steam-x64
+          name: Steam-x86
           path: Output\ShareX-${{ env.APP_VERSION }}-Steam-${{ env.PLATFORM }}.zip
-
-      - name: Upload artifact (Steam-ARM64)
-        if: matrix.configuration == 'Steam' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Steam-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-Steam-${{ env.PLATFORM }}.zip
-
-      - name: Upload artifact (MicrosoftStore-x64)
-        if: matrix.configuration == 'MicrosoftStore' && matrix.platform == 'x64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: MicrosoftStore-x64
-          path: Output\ShareX-${{ env.APP_VERSION }}-MicrosoftStore-${{ env.PLATFORM }}.appx
-
-      - name: Upload artifact (MicrosoftStore-ARM64)
-        if: matrix.configuration == 'MicrosoftStore' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: MicrosoftStore-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-MicrosoftStore-${{ env.PLATFORM }}.appx
 
       - name: Upload artifact (MicrosoftStore-x86)
         if: matrix.configuration == 'MicrosoftStore' && matrix.platform == 'x86'
@@ -308,20 +227,6 @@ jobs:
         with:
           name: MicrosoftStore-x86
           path: Output\ShareX-${{ env.APP_VERSION }}-MicrosoftStore-${{ env.PLATFORM }}.appx
-
-      - name: Upload artifact (MicrosoftStoreDebug-x64)
-        if: matrix.configuration == 'MicrosoftStoreDebug' && matrix.platform == 'x64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: MicrosoftStoreDebug-x64
-          path: Output\ShareX-${{ env.APP_VERSION }}-MicrosoftStore-debug-${{ env.PLATFORM }}.appx
-
-      - name: Upload artifact (MicrosoftStoreDebug-ARM64)
-        if: matrix.configuration == 'MicrosoftStoreDebug' && matrix.platform == 'ARM64'
-        uses: actions/upload-artifact@v7
-        with:
-          name: MicrosoftStoreDebug-ARM64
-          path: Output\ShareX-${{ env.APP_VERSION }}-MicrosoftStore-debug-${{ env.PLATFORM }}.appx
 
       - name: Upload artifact (MicrosoftStoreDebug-x86)
         if: matrix.configuration == 'MicrosoftStoreDebug' && matrix.platform == 'x86'
@@ -345,58 +250,16 @@ jobs:
       APP_VERSION: ${{ needs.build.outputs.APP_VERSION }}
 
     steps:
-      - name: Download artifact (Setup-x64)
-        uses: actions/download-artifact@v8
-        with:
-          name: Setup-x64
-          path: Output
-
-      - name: Download artifact (Setup-ARM64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: Setup-ARM64
-          path: Output
-
       - name: Download artifact (Setup-x86)
-        if: github.ref == 'refs/heads/develop'
         uses: actions/download-artifact@v8
         with:
           name: Setup-x86
           path: Output
 
-      - name: Download artifact (Portable-x64)
-        uses: actions/download-artifact@v8
-        with:
-          name: Portable-x64
-          path: Output
-
-      - name: Download artifact (Portable-ARM64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: Portable-ARM64
-          path: Output
-
       - name: Download artifact (Portable-x86)
-        if: github.ref == 'refs/heads/develop'
         uses: actions/download-artifact@v8
         with:
           name: Portable-x86
-          path: Output
-
-      - name: Download artifact (Debug-x64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: Debug-x64
-          path: Output
-
-      - name: Download artifact (Debug-ARM64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: Debug-ARM64
           path: Output
 
       - name: Download artifact (Debug-x86)
@@ -406,32 +269,11 @@ jobs:
           name: Debug-x86
           path: Output
 
-      - name: Download artifact (Steam-x64)
+      - name: Download artifact (Steam-x86)
         if: github.ref == 'refs/heads/develop'
         uses: actions/download-artifact@v8
         with:
-          name: Steam-x64
-          path: Output
-
-      # - name: Download artifact (Steam-ARM64)
-      #   if: github.ref == 'refs/heads/develop'
-      #   uses: actions/download-artifact@v8
-      #   with:
-      #     name: Steam-ARM64
-      #     path: Output
-
-      - name: Download artifact (MicrosoftStore-x64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: MicrosoftStore-x64
-          path: Output
-
-      - name: Download artifact (MicrosoftStore-ARM64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: MicrosoftStore-ARM64
+          name: Steam-x86
           path: Output
 
       - name: Download artifact (MicrosoftStore-x86)
@@ -439,20 +281,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: MicrosoftStore-x86
-          path: Output
-
-      - name: Download artifact (MicrosoftStoreDebug-x64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: MicrosoftStoreDebug-x64
-          path: Output
-
-      - name: Download artifact (MicrosoftStoreDebug-ARM64)
-        if: github.ref == 'refs/heads/develop'
-        uses: actions/download-artifact@v8
-        with:
-          name: MicrosoftStoreDebug-ARM64
           path: Output
 
       - name: Download artifact (MicrosoftStoreDebug-x86)
@@ -490,22 +318,11 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            Output/ShareX-${{ env.APP_VERSION }}-setup-x64.exe
-            # Output/ShareX-${{ env.APP_VERSION }}-setup-arm64.exe
             Output/ShareX-${{ env.APP_VERSION }}-setup-x86.exe
-            Output/ShareX-${{ env.APP_VERSION }}-portable-x64.zip
-            # Output/ShareX-${{ env.APP_VERSION }}-portable-arm64.zip
             Output/ShareX-${{ env.APP_VERSION }}-portable-x86.zip
-            Output/ShareX-${{ env.APP_VERSION }}-debug-x64.zip
-            Output/ShareX-${{ env.APP_VERSION }}-debug-arm64.zip
             Output/ShareX-${{ env.APP_VERSION }}-debug-x86.zip
-            Output/ShareX-${{ env.APP_VERSION }}-Steam-x64.zip
-            # Output/ShareX-${{ env.APP_VERSION }}-Steam-arm64.zip
-            Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-x64.appx
-            Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-arm64.appx
+            Output/ShareX-${{ env.APP_VERSION }}-Steam-x86.zip
             Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-x86.appx
-            Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-debug-x64.appx
-            Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-debug-arm64.appx
             Output/ShareX-${{ env.APP_VERSION }}-MicrosoftStore-debug-x86.appx
 
       - name: Release (Stable)
@@ -520,7 +337,5 @@ jobs:
           draft: true
           prerelease: true
           files: |
-            Output/ShareX-${{ env.APP_VERSION }}-setup-x64.exe
-            # Output/ShareX-${{ env.APP_VERSION }}-setup-arm64.exe
-            Output/ShareX-${{ env.APP_VERSION }}-portable-x64.zip
-            # Output/ShareX-${{ env.APP_VERSION }}-portable-arm64.zip
+            Output/ShareX-${{ env.APP_VERSION }}-setup-x86.exe
+            Output/ShareX-${{ env.APP_VERSION }}-portable-x86.zip

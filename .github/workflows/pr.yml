@@ -22,17 +22,9 @@ jobs:
           - Steam
           - MicrosoftStore
           - MicrosoftStoreDebug
+        # ShareX ships only as a 32-bit (x86) process
         platform:
-          - x64
-          - ARM64
           - x86
-        exclude:
-          # Steam configuration doesn't support ARM64
-          - configuration: Steam
-            platform: ARM64
-          # The Steam build stays 64-bit
-          - configuration: Steam
-            platform: x86
 
     env:
       SOLUTION_FILE_PATH: ShareX.sln
@@ -48,17 +40,13 @@ jobs:
 
       - name: Set PLATFORM & RUNTIME_ID
         run: |
-          $platform = switch ("${{ matrix.platform }}") { "ARM64" { "arm64" } "x86" { "x86" } default { "x64" } }
+          $platform = "x86"
           echo "PLATFORM=$platform" >> $env:GITHUB_ENV
           echo "RUNTIME_ID=win-$platform" >> $env:GITHUB_ENV
 
       - name: Restore NuGet packages
         run: |
           dotnet restore --runtime "${{ env.RUNTIME_ID }}" "${{ env.SOLUTION_FILE_PATH }}"
-          if ("${{ matrix.platform }}" -ne "x64") {
-            # ShareX.Setup always builds as x64, so restore win-x64 packages too
-            dotnet restore --runtime "win-x64" "ShareX.Setup\ShareX.Setup.csproj"
-          }
 
       - name: Build
         run: dotnet build --no-restore --configuration "${{ matrix.configuration }}" -p:Platform="${{ matrix.platform }}" --self-contained true /m "${{ env.SOLUTION_FILE_PATH }}"

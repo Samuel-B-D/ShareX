@@ -112,7 +112,7 @@ try {
             # Emptied first: a file an older publish left would count in the folder's size.
             Remove-Item -Recurse -Force $publish -ErrorAction SilentlyContinue
             $log = Join-Path $work 'publish.txt'
-            & dotnet publish (Join-Path $root 'ShareX\ShareX.csproj') -c Release -p:Platform=x64 -o $publish *> $log
+            & dotnet publish (Join-Path $root 'ShareX\ShareX.csproj') -c Release -p:Platform=x86 -o $publish *> $log
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Exe)) {
                 Write-Host ' failed'
                 Get-Content $log -ErrorAction SilentlyContinue | Select-String 'error' | Select-Object -First 10 | ForEach-Object { Write-Host $_ }
