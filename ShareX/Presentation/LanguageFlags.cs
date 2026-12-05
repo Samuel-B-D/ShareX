@@ -26,17 +26,14 @@
 #nullable enable
 
 using Avalonia.Media;
-using Avalonia.Platform;
 using ShareX.HelpersLib;
 using ShareX.Icons;
-using System;
 using System.Collections.Concurrent;
-using System.IO;
 
 namespace ShareX;
 
 /// <summary>
-/// The flag shown next to each language, read from the 4:3 SVG files in Resources/Flags so it is drawn sharp at
+/// The flag shown next to each language, compiled from the 4:3 SVG files in ShareX.Icons/Flags so it is drawn sharp at
 /// every display scale.
 /// </summary>
 public static class LanguageFlags
@@ -50,17 +47,6 @@ public static class LanguageFlags
             return null;
         }
 
-        string countryCode = LanguageHelper.GetCultureName(language).Split('-')[1].ToLowerInvariant();
-
-        try
-        {
-            using Stream stream = AssetLoader.Open(new Uri($"avares://ShareX/Resources/Flags/{countryCode}.svg"));
-            return SvgImage.Load(stream);
-        }
-        catch (Exception e)
-        {
-            DebugHelper.WriteException(e);
-            return null;
-        }
+        return FlagImage.Find(LanguageHelper.GetCultureName(language).Split('-')[1].ToLowerInvariant());
     });
 }

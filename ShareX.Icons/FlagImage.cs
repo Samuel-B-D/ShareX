@@ -23,21 +23,23 @@
 
 #endregion License Information (GPL v3)
 
+
 using Avalonia;
 using Avalonia.Media;
+using ShareX.Icons.Data;
 
 namespace ShareX.Icons;
 
 /// <summary>
-/// An SVG file used as an <see cref="IImage"/>, for example as the Source of an Image control. It is drawn as
-/// vectors, so it stays sharp at every size and display scale. Its size is the SVG viewBox size. Only the SVG
-/// subset that <see cref="SvgIconDrawing"/> reads is supported.
+/// The flag of a country, compiled from its 4:3 SVG file in the Flags folder, used as an <see cref="IImage"/>, for example
+/// as the Source of an Image control. It is drawn as vectors, so it stays sharp at every size and display scale. Its size
+/// is the SVG viewBox size.
 /// </summary>
-public sealed class SvgImage : IImage
+public sealed class FlagImage : IImage
 {
-    private readonly SvgIconDrawing _drawing;
+    private readonly IconDrawing _drawing;
 
-    private SvgImage(SvgIconDrawing drawing)
+    private FlagImage(IconDrawing drawing)
     {
         _drawing = drawing;
         Size = new Size(drawing.Width, drawing.Height);
@@ -45,7 +47,8 @@ public sealed class SvgImage : IImage
 
     public Size Size { get; }
 
-    public static SvgImage Load(Stream stream) => new(SvgIconDrawing.Load(stream));
+    /// <summary>The flag of the country with the lowercase two letter ISO code <paramref name="countryCode"/>, or null if there is none.</summary>
+    public static FlagImage? Find(string countryCode) => IconDrawing.Read(FlagIconData.Find(countryCode)) is IconDrawing drawing ? new FlagImage(drawing) : null;
 
     public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
     {
