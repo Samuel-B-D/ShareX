@@ -25,10 +25,14 @@ jobs:
         platform:
           - x64
           - ARM64
+          - x86
         exclude:
           # Steam configuration doesn't support ARM64
           - configuration: Steam
             platform: ARM64
+          # The Steam build stays 64-bit
+          - configuration: Steam
+            platform: x86
 
     env:
       SOLUTION_FILE_PATH: ShareX.sln
@@ -44,14 +48,14 @@ jobs:
 
       - name: Set PLATFORM & RUNTIME_ID
         run: |
-          $platform = if ("${{ matrix.platform }}" -eq "ARM64") { "arm64" } else { "x64" }
+          $platform = switch ("${{ matrix.platform }}") { "ARM64" { "arm64" } "x86" { "x86" } default { "x64" } }
           echo "PLATFORM=$platform" >> $env:GITHUB_ENV
           echo "RUNTIME_ID=win-$platform" >> $env:GITHUB_ENV
 
       - name: Restore NuGet packages
         run: |
           dotnet restore --runtime "${{ env.RUNTIME_ID }}" "${{ env.SOLUTION_FILE_PATH }}"
-          if ("${{ matrix.platform }}" -eq "ARM64") {
+          if ("${{ matrix.platform }}" -ne "x64") {
             # ShareX.Setup always builds as x64, so restore win-x64 packages too
             dotnet restore --runtime "win-x64" "ShareX.Setup\ShareX.Setup.csproj"
           }

@@ -25,11 +25,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib
 {
-    public static class DisplayConfigHelper
+    public static partial class DisplayConfigHelper
     {
         private const uint QueryDisplayConfigOnlyActivePaths = 0x00000002;
         private const uint DisplayConfigGetSourceName = 1;
@@ -65,15 +66,14 @@ namespace ShareX.HelpersLib
                             Header = new DisplayConfigDeviceInfoHeader
                             {
                                 Type = DisplayConfigGetSourceName,
-                                Size = (uint)Marshal.SizeOf<DisplayConfigSourceDeviceName>(),
+                                Size = (uint)Unsafe.SizeOf<DisplayConfigSourceDeviceName>(),
                                 AdapterId = paths[i].SourceInfo.AdapterId,
                                 Id = paths[i].SourceInfo.Id
-                            },
-                            ViewGdiDeviceName = string.Empty
+                            }
                         };
 
                         if (DisplayConfigGetDeviceInfo(ref sourceName) != 0 ||
-                            !string.Equals(sourceName.ViewGdiDeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
+                            !string.Equals(sourceName.GetViewGdiDeviceName(), deviceName, StringComparison.OrdinalIgnoreCase))
                         {
                             continue;
                         }
@@ -83,7 +83,7 @@ namespace ShareX.HelpersLib
                             Header = new DisplayConfigDeviceInfoHeader
                             {
                                 Type = DisplayConfigGetSdrWhiteLevel,
-                                Size = (uint)Marshal.SizeOf<DisplayConfigSdrWhiteLevel>(),
+                                Size = (uint)Unsafe.SizeOf<DisplayConfigSdrWhiteLevel>(),
                                 AdapterId = paths[i].TargetInfo.AdapterId,
                                 Id = paths[i].TargetInfo.Id
                             }
@@ -143,32 +143,29 @@ namespace ShareX.HelpersLib
 
                     DisplayConfigSourceDeviceName sourceName = new DisplayConfigSourceDeviceName
                     {
-                        Header = CreateHeader(DisplayConfigGetSourceName, Marshal.SizeOf<DisplayConfigSourceDeviceName>(),
-                            path.SourceInfo.AdapterId, path.SourceInfo.Id),
-                        ViewGdiDeviceName = string.Empty
+                        Header = CreateHeader(DisplayConfigGetSourceName, Unsafe.SizeOf<DisplayConfigSourceDeviceName>(),
+                            path.SourceInfo.AdapterId, path.SourceInfo.Id)
                     };
 
                     if (DisplayConfigGetDeviceInfo(ref sourceName) == 0)
                     {
-                        target.SourceDeviceName = sourceName.ViewGdiDeviceName;
+                        target.SourceDeviceName = sourceName.GetViewGdiDeviceName();
                     }
 
                     DisplayConfigTargetDeviceName targetName = new DisplayConfigTargetDeviceName
                     {
-                        Header = CreateHeader(DisplayConfigGetTargetName, Marshal.SizeOf<DisplayConfigTargetDeviceName>(),
-                            path.TargetInfo.AdapterId, path.TargetInfo.Id),
-                        MonitorFriendlyDeviceName = string.Empty,
-                        MonitorDevicePath = string.Empty
+                        Header = CreateHeader(DisplayConfigGetTargetName, Unsafe.SizeOf<DisplayConfigTargetDeviceName>(),
+                            path.TargetInfo.AdapterId, path.TargetInfo.Id)
                     };
 
                     if (DisplayConfigGetDeviceInfo(ref targetName) == 0)
                     {
-                        target.FriendlyName = targetName.MonitorFriendlyDeviceName;
+                        target.FriendlyName = targetName.GetMonitorFriendlyDeviceName();
                     }
 
                     DisplayConfigAdvancedColorInfo colorInfo = new DisplayConfigAdvancedColorInfo
                     {
-                        Header = CreateHeader(DisplayConfigGetAdvancedColorInfo, Marshal.SizeOf<DisplayConfigAdvancedColorInfo>(),
+                        Header = CreateHeader(DisplayConfigGetAdvancedColorInfo, Unsafe.SizeOf<DisplayConfigAdvancedColorInfo>(),
                             path.TargetInfo.AdapterId, path.TargetInfo.Id)
                     };
 
@@ -181,7 +178,7 @@ namespace ShareX.HelpersLib
 
                     DisplayConfigSdrWhiteLevel whiteLevel = new DisplayConfigSdrWhiteLevel
                     {
-                        Header = CreateHeader(DisplayConfigGetSdrWhiteLevel, Marshal.SizeOf<DisplayConfigSdrWhiteLevel>(),
+                        Header = CreateHeader(DisplayConfigGetSdrWhiteLevel, Unsafe.SizeOf<DisplayConfigSdrWhiteLevel>(),
                             path.TargetInfo.AdapterId, path.TargetInfo.Id)
                     };
 
@@ -234,24 +231,24 @@ namespace ShareX.HelpersLib
             _ => $"Unknown ({value})"
         };
 
-        [DllImport("user32.dll")]
-        private static extern int GetDisplayConfigBufferSizes(uint flags, out uint pathCount, out uint modeCount);
+        [LibraryImport("user32.dll")]
+        private static partial int GetDisplayConfigBufferSizes(uint flags, out uint pathCount, out uint modeCount);
 
-        [DllImport("user32.dll")]
-        private static extern int QueryDisplayConfig(uint flags, ref uint pathCount,
-            [Out] DisplayConfigPathInfo[] paths, ref uint modeCount, IntPtr modes, IntPtr currentTopologyId);
+        [LibraryImport("user32.dll")]
+        private static partial int QueryDisplayConfig(uint flags, ref uint pathCount,
+            Span<DisplayConfigPathInfo> paths, ref uint modeCount, IntPtr modes, IntPtr currentTopologyId);
 
-        [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo", CharSet = CharSet.Unicode)]
-        private static extern int DisplayConfigGetDeviceInfo(ref DisplayConfigSourceDeviceName requestPacket);
+        [LibraryImport("user32.dll")]
+        private static partial int DisplayConfigGetDeviceInfo(ref DisplayConfigSourceDeviceName requestPacket);
 
-        [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")]
-        private static extern int DisplayConfigGetDeviceInfo(ref DisplayConfigSdrWhiteLevel requestPacket);
+        [LibraryImport("user32.dll")]
+        private static partial int DisplayConfigGetDeviceInfo(ref DisplayConfigSdrWhiteLevel requestPacket);
 
-        [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo", CharSet = CharSet.Unicode)]
-        private static extern int DisplayConfigGetDeviceInfo(ref DisplayConfigTargetDeviceName requestPacket);
+        [LibraryImport("user32.dll")]
+        private static partial int DisplayConfigGetDeviceInfo(ref DisplayConfigTargetDeviceName requestPacket);
 
-        [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")]
-        private static extern int DisplayConfigGetDeviceInfo(ref DisplayConfigAdvancedColorInfo requestPacket);
+        [LibraryImport("user32.dll")]
+        private static partial int DisplayConfigGetDeviceInfo(ref DisplayConfigAdvancedColorInfo requestPacket);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Luid
@@ -308,13 +305,21 @@ namespace ShareX.HelpersLib
             public uint Id;
         }
 
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct DisplayConfigSourceDeviceName
+        // The name buffers are inline UTF-16 arrays so these structs stay blittable for source generated P/Invokes.
+        [StructLayout(LayoutKind.Sequential)]
+        private unsafe struct DisplayConfigSourceDeviceName
         {
             public DisplayConfigDeviceInfoHeader Header;
 
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-            public string ViewGdiDeviceName;
+            private fixed char viewGdiDeviceName[32];
+
+            public string GetViewGdiDeviceName()
+            {
+                fixed (char* buffer = viewGdiDeviceName)
+                {
+                    return new string(buffer);
+                }
+            }
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -324,8 +329,8 @@ namespace ShareX.HelpersLib
             public uint SdrWhiteLevel;
         }
 
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct DisplayConfigTargetDeviceName
+        [StructLayout(LayoutKind.Sequential)]
+        private unsafe struct DisplayConfigTargetDeviceName
         {
             public DisplayConfigDeviceInfoHeader Header;
             public uint Flags;
@@ -334,11 +339,16 @@ namespace ShareX.HelpersLib
             public ushort EdidProductCodeId;
             public uint ConnectorInstance;
 
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-            public string MonitorFriendlyDeviceName;
+            private fixed char monitorFriendlyDeviceName[64];
+            private fixed char monitorDevicePath[128];
 
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-            public string MonitorDevicePath;
+            public string GetMonitorFriendlyDeviceName()
+            {
+                fixed (char* buffer = monitorFriendlyDeviceName)
+                {
+                    return new string(buffer);
+                }
+            }
         }
 
         [StructLayout(LayoutKind.Sequential)]

@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -26,6 +26,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -44,9 +45,9 @@ namespace ShareX.HelpersLib
 
         public bool SendInputs()
         {
-            INPUT[] inputList = InputList.ToArray();
+            ReadOnlySpan<INPUT> inputList = CollectionsMarshal.AsSpan(InputList);
             uint len = (uint)inputList.Length;
-            uint successfulInputs = NativeMethods.SendInput(len, inputList, Marshal.SizeOf<INPUT>());
+            uint successfulInputs = NativeMethods.SendInput(len, inputList, Unsafe.SizeOf<INPUT>());
             if (AutoClearAfterSend) ClearInputs();
             return successfulInputs == len;
         }

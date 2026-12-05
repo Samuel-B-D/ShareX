@@ -33,7 +33,7 @@ using System.Runtime.InteropServices;
 namespace ShareX.AvaloniaUI.Integration;
 
 /// <summary>Access to desktop services for commands that do not own a visible window.</summary>
-public static class DesktopServices
+public static partial class DesktopServices
 {
     private static Window? _serviceWindow;
 
@@ -113,9 +113,10 @@ public static class DesktopServices
         public int Y;
     }
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out NativePoint point);
+    private static partial bool GetCursorPos(out NativePoint point);
 
     /// <summary>
     /// Attaches a dynamic tray icon to the application. Disposing the registration

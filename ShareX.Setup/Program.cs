@@ -64,7 +64,7 @@ namespace ShareX.Setup
         private static string AppVersion;
         private static string WindowsKitsDir;
 
-        private static string RuntimeId => Platform == "arm64" ? "win-arm64" : "win-x64";
+        private static string RuntimeId => Platform switch { "arm64" => "win-arm64", "x86" => "win-x86", _ => "win-x64" };
         private static string SolutionPath => Path.Combine(ParentDir, "ShareX.sln");
         private static string BinDir => Path.Combine(ParentDir, "ShareX", "bin", Configuration, RuntimeId);
         private static string SteamLauncherDir => Path.Combine(ParentDir, "ShareX.Steam", "bin", Configuration);
@@ -359,7 +359,13 @@ namespace ShareX.Setup
                 FileHelpers.CopyFiles(source, destination, "*.pdb");
             }
 
-            FileHelpers.CopyAll(Path.Combine(source, "Models"), Path.Combine(destination, "Models"));
+            // The 32-bit (x86) build has no OCR models
+            string modelsDirectory = Path.Combine(source, "Models");
+
+            if (Directory.Exists(modelsDirectory))
+            {
+                FileHelpers.CopyAll(modelsDirectory, Path.Combine(destination, "Models"));
+            }
 
             FileHelpers.CopyFiles(Path.Combine(ParentDir, "Licenses"), Path.Combine(destination, "Licenses"), "*.txt");
 

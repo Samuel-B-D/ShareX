@@ -24,6 +24,7 @@
 #endregion License Information (GPL v3)
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -131,7 +132,7 @@ internal sealed class HdrToneMapShader : IDisposable
             multithread = graphics.Context.QueryInterface<ID3D11Multithread>();
             vertexShader = graphics.Device.CreateVertexShader(vertexCode.Value);
             pixelShader = graphics.Device.CreatePixelShader(pixelCode.Value);
-            constants = graphics.Device.CreateBuffer(new BufferDescription((uint)Marshal.SizeOf<Constants>(), BindFlags.ConstantBuffer));
+            constants = graphics.Device.CreateBuffer(new BufferDescription((uint)Unsafe.SizeOf<Constants>(), BindFlags.ConstantBuffer));
             rasterizer = graphics.Device.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid));
         }
         catch { Dispose(); throw; }

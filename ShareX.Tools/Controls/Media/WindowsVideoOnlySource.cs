@@ -143,10 +143,10 @@ internal sealed partial class WindowsVideoOnlySource : IDisposable
             lock (_gate) { _source?.Dispose(); _source = null; }
         }
 
-        [DllImport("mfplat.dll", ExactSpelling = true)]
-        private static extern int MFCreateAsyncResult(nint source, nint callback, nint state, out nint result);
-        [DllImport("mfplat.dll", ExactSpelling = true)]
-        private static extern int MFInvokeCallback(nint result);
+        [LibraryImport("mfplat.dll")]
+        private static partial int MFCreateAsyncResult(nint source, nint callback, nint state, out nint result);
+        [LibraryImport("mfplat.dll")]
+        private static partial int MFInvokeCallback(nint result);
     }
 
     [GeneratedComClass]

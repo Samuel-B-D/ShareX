@@ -82,7 +82,7 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
         POINT source = new(0, 0);
         SIZE size = new(bounds.Width, bounds.Height);
         BLENDFUNCTION blend = new() { SourceConstantAlpha = 255, AlphaFormat = NativeConstants.AC_SRC_ALPHA };
-        if (!UpdateLayeredWindow(Handle, IntPtr.Zero, ref destination, ref size, _dc, ref source, 0, ref blend, NativeConstants.ULW_ALPHA))
+        if (!NativeMethods.UpdateLayeredWindow(Handle, IntPtr.Zero, ref destination, ref size, _dc, ref source, 0, ref blend, NativeConstants.ULW_ALPHA))
         {
             throw new Win32Exception(Marshal.GetLastWin32Error());
         }
@@ -221,9 +221,4 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
         ReleaseBuffer();
         _window.Dispose();
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UpdateLayeredWindow(IntPtr window, IntPtr destinationDc, ref POINT destination,
-        ref SIZE size, IntPtr sourceDc, ref POINT source, uint colorKey, ref BLENDFUNCTION blend, uint flags);
 }

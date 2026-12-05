@@ -37,7 +37,7 @@ using Bitmap = SkiaSharp.SKBitmap;
 
 namespace ShareX.ScreenCaptureLib
 {
-    internal static class HDRScreenCapture
+    internal static partial class HDRScreenCapture
     {
         private const uint FrameAcquireTimeout = 500;
         private const int MaxFrameAcquireAttempts = 3;
@@ -668,7 +668,7 @@ namespace ShareX.ScreenCaptureLib
             return peakNits;
         }
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmFlush();
+        [LibraryImport("dwmapi.dll")]
+        private static partial int DwmFlush();
     }
 }

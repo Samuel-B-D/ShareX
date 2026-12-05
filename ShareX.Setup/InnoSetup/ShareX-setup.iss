@@ -5,9 +5,18 @@
 #if Platform == "arm64"
   #define RuntimeId "win-arm64"
   #define MyArchitecturesAllowed "arm64"
+  #define MyArchitecturesInstallIn64BitMode "arm64"
+#elif Platform == "x86"
+  ; The 32-bit build runs on 32-bit and 64-bit Windows, so any architecture is allowed. On 64-bit Windows it installs
+  ; in 64-bit mode (Program Files, 64-bit registry view) like the x64 build, so the two update each other
+  ; instead of installing side by side. On 32-bit Windows Inno Setup ignores the 64-bit mode.
+  #define RuntimeId "win-x86"
+  #define MyArchitecturesAllowed ""
+  #define MyArchitecturesInstallIn64BitMode "x64compatible"
 #else
   #define RuntimeId "win-x64"
   #define MyArchitecturesAllowed "x64compatible"
+  #define MyArchitecturesInstallIn64BitMode "x64compatible"
 #endif
 #define MyAppRootDirectory "..\.."
 #define MyAppOutputDirectory MyAppRootDirectory + "\Output"
@@ -29,7 +38,7 @@ AppPublisherURL={#MyAppURL}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppVersion={#MyAppVersion}
 ArchitecturesAllowed={#MyArchitecturesAllowed}
-ArchitecturesInstallIn64BitMode={#MyArchitecturesAllowed}
+ArchitecturesInstallIn64BitMode={#MyArchitecturesInstallIn64BitMode}
 DefaultDirName={commonpf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -106,7 +115,7 @@ Type: dirifempty; Name: "{app}\zh-TW"
 Source: "{#MyAppReleaseDirectory}\*.exe"; DestDir: {app}; Flags: ignoreversion
 Source: "{#MyAppReleaseDirectory}\*.dll"; DestDir: {app}; Flags: ignoreversion
 Source: "{#MyAppReleaseDirectory}\*.json"; DestDir: {app}; Flags: ignoreversion
-Source: "{#MyAppReleaseDirectory}\Models\*"; DestDir: {app}\Models; Flags: ignoreversion recursesubdirs
+Source: "{#MyAppReleaseDirectory}\Models\*"; DestDir: {app}\Models; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "{#MyAppRootDirectory}\Licenses\*.txt"; DestDir: {app}\Licenses; Flags: ignoreversion
 Source: "{#MyAppReleaseDirectory}\ShareX_File_Icon.ico"; DestDir: {app}; Flags: ignoreversion
 Source: "{#MyAppReleaseDirectory}\ar-YE\*.resources.dll"; DestDir: {app}\Languages\ar-YE; Flags: ignoreversion

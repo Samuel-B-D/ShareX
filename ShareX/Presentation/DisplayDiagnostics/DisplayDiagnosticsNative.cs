@@ -1,4 +1,4 @@
-#region License Information (GPL v3)
+﻿#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -28,12 +28,13 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX;
 
 /// <summary>Win32 queries used only by display diagnostics. Every call tolerates missing entry points on older Windows.</summary>
-internal static class DisplayDiagnosticsNative
+internal static partial class DisplayDiagnosticsNative
 {
     internal const int MDT_EFFECTIVE_DPI = 0;
     internal const int MDT_ANGULAR_DPI = 1;
@@ -88,13 +89,13 @@ internal static class DisplayDiagnosticsNative
 
         bool Callback(IntPtr monitor, IntPtr hdc, ref NativeRect rect, IntPtr data)
         {
-            MonitorInfoEx info = new() { Size = Marshal.SizeOf<MonitorInfoEx>(), DeviceName = string.Empty };
+            MonitorInfoEx info = new() { Size = Unsafe.SizeOf<MonitorInfoEx>() };
             if (GetMonitorInfo(monitor, ref info))
             {
                 monitors.Add(new NativeMonitor
                 {
                     Handle = monitor,
-                    DeviceName = info.DeviceName,
+                    DeviceName = info.GetDeviceName(),
                     Bounds = info.Monitor.ToRectangle(),
                     WorkingArea = info.WorkArea.ToRectangle(),
                     Primary = (info.Flags & MONITORINFOF_PRIMARY) != 0
@@ -137,7 +138,7 @@ internal static class DisplayDiagnosticsNative
 
     internal static DisplayMode? GetCurrentDisplayMode(string deviceName)
     {
-        DevMode mode = new() { Size = (ushort)Marshal.SizeOf<DevMode>(), DeviceName = string.Empty, FormName = string.Empty };
+        DevMode mode = new() { Size = (ushort)Unsafe.SizeOf<DevMode>() };
         if (!EnumDisplaySettingsEx(deviceName, ENUM_CURRENT_SETTINGS, ref mode, 0))
         {
             return null;
@@ -167,7 +168,7 @@ internal static class DisplayDiagnosticsNative
                 break;
             }
 
-            if (string.Equals(device.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(device.GetDeviceName(), deviceName, StringComparison.OrdinalIgnoreCase))
             {
                 adapter = ToDisplayDevice(device);
                 break;
@@ -303,13 +304,13 @@ internal static class DisplayDiagnosticsNative
     /// <summary>The main taskbar: its edge (0 left, 1 top, 2 right, 3 bottom), bounds and auto-hide state.</summary>
     internal static (int Edge, Rectangle Bounds, bool AutoHide)? GetTaskbar()
     {
-        AppBarData data = new() { Size = Marshal.SizeOf<AppBarData>() };
+        AppBarData data = new() { Size = Unsafe.SizeOf<AppBarData>() };
         if (SHAppBarMessage(ABM_GETTASKBARPOS, ref data) == IntPtr.Zero)
         {
             return null;
         }
 
-        AppBarData stateData = new() { Size = Marshal.SizeOf<AppBarData>() };
+        AppBarData stateData = new() { Size = Unsafe.SizeOf<AppBarData>() };
         bool autoHide = ((int)SHAppBarMessage(ABM_GETSTATE, ref stateData) & ABS_AUTOHIDE) != 0;
         return (data.Edge, data.Rect.ToRectangle(), autoHide);
     }
@@ -335,91 +336,99 @@ internal static class DisplayDiagnosticsNative
 
     private static DisplayDeviceNative CreateDisplayDevice() => new()
     {
-        Size = Marshal.SizeOf<DisplayDeviceNative>(),
-        DeviceName = string.Empty,
-        DeviceString = string.Empty,
-        DeviceId = string.Empty,
-        DeviceKey = string.Empty
+        Size = Unsafe.SizeOf<DisplayDeviceNative>()
     };
 
     private static DisplayDevice ToDisplayDevice(DisplayDeviceNative device) => new()
     {
-        DeviceName = device.DeviceName,
-        DeviceString = device.DeviceString,
-        DeviceId = device.DeviceId,
-        DeviceKey = device.DeviceKey
+        DeviceName = device.GetDeviceName(),
+        DeviceString = device.GetDeviceString(),
+        DeviceId = device.GetDeviceId(),
+        DeviceKey = device.GetDeviceKey()
     };
 
     private delegate bool MonitorEnumProc(IntPtr monitor, IntPtr hdc, ref NativeRect rect, IntPtr data);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
+    private static partial bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfoEx info);
+    private static partial bool GetMonitorInfo(IntPtr monitor, ref MonitorInfoEx info);
 
-    [DllImport("shcore.dll", EntryPoint = "GetDpiForMonitor")]
-    private static extern int GetDpiForMonitorNative(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+    [LibraryImport("shcore.dll", EntryPoint = "GetDpiForMonitor")]
+    private static partial int GetDpiForMonitorNative(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 
-    [DllImport("shcore.dll", EntryPoint = "GetScaleFactorForMonitor")]
-    private static extern int GetScaleFactorForMonitorNative(IntPtr monitor, out int scale);
+    [LibraryImport("shcore.dll", EntryPoint = "GetScaleFactorForMonitor")]
+    private static partial int GetScaleFactorForMonitorNative(IntPtr monitor, out int scale);
 
-    [DllImport("shcore.dll", EntryPoint = "GetProcessDpiAwareness")]
-    private static extern int GetProcessDpiAwarenessNative(IntPtr process, out int awareness);
+    [LibraryImport("shcore.dll", EntryPoint = "GetProcessDpiAwareness")]
+    private static partial int GetProcessDpiAwarenessNative(IntPtr process, out int awareness);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [LibraryImport("user32.dll", EntryPoint = "EnumDisplaySettingsExW", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EnumDisplaySettingsEx(string deviceName, int modeNumber, ref DevMode mode, uint flags);
+    private static partial bool EnumDisplaySettingsEx(string deviceName, int modeNumber, ref DevMode mode, uint flags);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [LibraryImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EnumDisplayDevices(string? device, uint deviceIndex, ref DisplayDeviceNative displayDevice, uint flags);
+    private static partial bool EnumDisplayDevices(string? device, uint deviceIndex, ref DisplayDeviceNative displayDevice, uint flags);
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetThreadDpiAwarenessContext();
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial IntPtr GetThreadDpiAwarenessContext();
 
-    [DllImport("user32.dll")]
-    private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial int GetAwarenessFromDpiAwarenessContext(IntPtr context);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool AreDpiAwarenessContextsEqual(IntPtr contextA, IntPtr contextB);
+    private static partial bool AreDpiAwarenessContextsEqual(IntPtr contextA, IntPtr contextB);
 
-    [DllImport("user32.dll", EntryPoint = "GetDpiForSystem")]
-    private static extern uint GetDpiForSystemNative();
+    [LibraryImport("user32.dll", EntryPoint = "GetDpiForSystem")]
+    [SuppressGCTransition]
+    private static partial uint GetDpiForSystemNative();
 
-    [DllImport("user32.dll", EntryPoint = "GetDpiForWindow")]
-    private static extern uint GetDpiForWindowNative(IntPtr window);
+    [LibraryImport("user32.dll", EntryPoint = "GetDpiForWindow")]
+    [SuppressGCTransition]
+    private static partial uint GetDpiForWindowNative(IntPtr window);
 
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial int GetSystemMetrics(int index);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out NativePoint point);
+    private static partial bool GetCursorPos(out NativePoint point);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetPhysicalCursorPos(out NativePoint point);
+    private static partial bool GetPhysicalCursorPos(out NativePoint point);
 
-    [DllImport("user32.dll", EntryPoint = "MonitorFromPoint")]
-    private static extern IntPtr MonitorFromPointNative(NativePoint point, uint flags);
+    [LibraryImport("user32.dll", EntryPoint = "MonitorFromPoint")]
+    [SuppressGCTransition]
+    private static partial IntPtr MonitorFromPointNative(NativePoint point, uint flags);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
+    private static partial bool GetWindowRect(IntPtr window, out NativeRect rect);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string? windowName);
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string? windowName);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowVisible(IntPtr window);
+    private static partial bool IsWindowVisible(IntPtr window);
 
-    [DllImport("shell32.dll")]
-    private static extern IntPtr SHAppBarMessage(uint message, ref AppBarData data);
+    [LibraryImport("shell32.dll")]
+    private static partial IntPtr SHAppBarMessage(uint message, ref AppBarData data);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
@@ -439,43 +448,78 @@ internal static class DisplayDiagnosticsNative
         public int Y;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MonitorInfoEx
+    // The name buffers are inline UTF-16 arrays so these structs stay blittable for source generated P/Invokes.
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct MonitorInfoEx
     {
         public int Size;
         public NativeRect Monitor;
         public NativeRect WorkArea;
         public uint Flags;
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string DeviceName;
+        private fixed char deviceName[32];
+
+        public readonly string GetDeviceName()
+        {
+            fixed (char* buffer = deviceName)
+            {
+                return new string(buffer);
+            }
+        }
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DisplayDeviceNative
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct DisplayDeviceNative
     {
         public int Size;
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string DeviceName;
+        private fixed char deviceName[32];
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string DeviceString;
+        public readonly string GetDeviceName()
+        {
+            fixed (char* buffer = deviceName)
+            {
+                return new string(buffer);
+            }
+        }
+
+        private fixed char deviceString[128];
+
+        public readonly string GetDeviceString()
+        {
+            fixed (char* buffer = deviceString)
+            {
+                return new string(buffer);
+            }
+        }
 
         public int StateFlags;
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string DeviceId;
+        private fixed char deviceId[128];
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string DeviceKey;
+        public readonly string GetDeviceId()
+        {
+            fixed (char* buffer = deviceId)
+            {
+                return new string(buffer);
+            }
+        }
+
+        private fixed char deviceKey[128];
+
+        public readonly string GetDeviceKey()
+        {
+            fixed (char* buffer = deviceKey)
+            {
+                return new string(buffer);
+            }
+        }
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DevMode
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct DevMode
     {
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string DeviceName;
+        private fixed char deviceName[32];
         public ushort SpecVersion;
         public ushort DriverVersion;
         public ushort Size;
@@ -491,8 +535,7 @@ internal static class DisplayDiagnosticsNative
         public short TTOption;
         public short Collate;
 
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string FormName;
+        private fixed char formName[32];
         public ushort LogPixels;
         public uint BitsPerPel;
         public uint PelsWidth;

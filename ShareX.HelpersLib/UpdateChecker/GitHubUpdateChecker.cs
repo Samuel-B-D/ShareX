@@ -156,6 +156,11 @@ namespace ShareX.HelpersLib
                     {
                         asset = FindAsset(release, "portable-arm64.zip");
                     }
+                    else if (RuntimeInformation.ProcessArchitecture == Architecture.X86)
+                    {
+                        // Stay on the 32-bit build, it is what the user chose over the 64-bit one
+                        asset = FindAsset(release, "portable-x86.zip");
+                    }
 
                     if (asset == null)
                     {
@@ -172,6 +177,11 @@ namespace ShareX.HelpersLib
                     if (RuntimeInformation.OSArchitecture == Architecture.Arm64)
                     {
                         asset = FindAsset(release, "setup-arm64.exe");
+                    }
+                    else if (RuntimeInformation.ProcessArchitecture == Architecture.X86)
+                    {
+                        // Stay on the 32-bit build, it is what the user chose over the 64-bit one
+                        asset = FindAsset(release, "setup-x86.exe");
                     }
 
                     if (asset == null)

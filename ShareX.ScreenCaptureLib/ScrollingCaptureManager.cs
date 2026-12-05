@@ -28,6 +28,7 @@ using SkiaSharp;
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Bitmap = SkiaSharp.SKBitmap;
@@ -234,7 +235,7 @@ namespace ShareX.ScreenCaptureLib
         private bool IsScrollReachedBottom(IntPtr handle)
         {
             SCROLLINFO scrollInfo = new SCROLLINFO();
-            scrollInfo.cbSize = (uint)Marshal.SizeOf(scrollInfo);
+            scrollInfo.cbSize = (uint)Unsafe.SizeOf<SCROLLINFO>();
             scrollInfo.fMask = (uint)(ScrollInfoMask.SIF_RANGE | ScrollInfoMask.SIF_PAGE | ScrollInfoMask.SIF_TRACKPOS);
 
             if (NativeMethods.GetScrollInfo(handle, (int)SBOrientation.SB_VERT, ref scrollInfo))

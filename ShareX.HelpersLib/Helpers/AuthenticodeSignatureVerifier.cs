@@ -25,11 +25,12 @@
 
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
 
-internal static class AuthenticodeSignatureVerifier
+internal static partial class AuthenticodeSignatureVerifier
 {
     private static readonly Guid WinTrustActionGenericVerifyV2 = new("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
 
@@ -43,16 +44,16 @@ internal static class AuthenticodeSignatureVerifier
         {
             WinTrustFileInfo fileInfo = new()
             {
-                StructSize = (uint)Marshal.SizeOf<WinTrustFileInfo>(),
+                StructSize = (uint)Unsafe.SizeOf<WinTrustFileInfo>(),
                 FilePath = filePath
             };
 
-            fileInfoPointer = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>());
+            fileInfoPointer = Marshal.AllocHGlobal(Unsafe.SizeOf<WinTrustFileInfo>());
             Marshal.StructureToPtr(fileInfo, fileInfoPointer, false);
 
             WinTrustData trustData = new()
             {
-                StructSize = (uint)Marshal.SizeOf<WinTrustData>(),
+                StructSize = (uint)Unsafe.SizeOf<WinTrustData>(),
                 UIChoice = WinTrustDataUIChoice.None,
                 RevocationChecks = WinTrustDataRevocationChecks.WholeChain,
                 UnionChoice = WinTrustDataChoice.File,
@@ -86,8 +87,8 @@ internal static class AuthenticodeSignatureVerifier
         }
     }
 
-    [DllImport("wintrust.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
-    private static extern int WinVerifyTrust(IntPtr windowHandle, ref Guid actionId, ref WinTrustData trustData);
+    [LibraryImport("wintrust.dll")]
+    private static partial int WinVerifyTrust(IntPtr windowHandle, ref Guid actionId, ref WinTrustData trustData);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct WinTrustFileInfo

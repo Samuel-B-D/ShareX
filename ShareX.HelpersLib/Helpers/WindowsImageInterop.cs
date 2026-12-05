@@ -28,20 +28,21 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
 
 /// <summary>Windows capture and shell handles enter the image pipeline as Skia bitmaps.</summary>
-public static class WindowsImageInterop
+public static partial class WindowsImageInterop
 {
-    [DllImport("gdi32.dll", EntryPoint = "GetObjectW", SetLastError = true)]
-    private static extern int GetBitmapObject(IntPtr handle, int size, out NativeBitmap bitmap);
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern int GetDIBits(IntPtr dc, IntPtr bitmap, uint start, uint lines, IntPtr pixels,
-        ref BITMAPINFOHEADER header, uint usage);
-    [DllImport("gdi32.dll")]
-    private static extern bool GdiFlush();
+    [LibraryImport("gdi32.dll", EntryPoint = "GetObjectW", SetLastError = true)]
+    private static partial int GetBitmapObject(IntPtr handle, int size, out NativeBitmap bitmap);
+    [LibraryImport("gdi32.dll", SetLastError = true)]
+    private static partial int GetDIBits(IntPtr dc, IntPtr bitmap, uint start, uint lines, IntPtr pixels, ref BITMAPINFOHEADER header, uint usage);
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GdiFlush();
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeBitmap
     {
@@ -52,7 +53,7 @@ public static class WindowsImageInterop
 
     public static Size GetBitmapSize(IntPtr bitmap)
     {
-        if (GetBitmapObject(bitmap, Marshal.SizeOf<NativeBitmap>(), out NativeBitmap info) == 0)
+        if (GetBitmapObject(bitmap, Unsafe.SizeOf<NativeBitmap>(), out NativeBitmap info) == 0)
             throw new Win32Exception();
         return new Size(info.Width, info.Height);
     }

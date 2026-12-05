@@ -923,15 +923,16 @@ public partial class ScreenRecordWindow : Window, IDisposable
         }
     }
 
-    [DllImport("gdi32.dll")]
-    private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+    [LibraryImport("gdi32.dll")]
+    private static partial IntPtr CreateRectRgn(int left, int top, int right, int bottom);
 
-    [DllImport("gdi32.dll")]
-    private static extern int CombineRgn(IntPtr destination, IntPtr source1, IntPtr source2, int combineMode);
+    [LibraryImport("gdi32.dll")]
+    private static partial int CombineRgn(IntPtr destination, IntPtr source1, IntPtr source2, int combineMode);
 
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr handle);
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteObject(IntPtr handle);
 
-    [DllImport("user32.dll")]
-    private static extern int SetWindowRgn(IntPtr windowHandle, IntPtr regionHandle, bool redraw);
+    [LibraryImport("user32.dll")]
+    private static partial int SetWindowRgn(IntPtr windowHandle, IntPtr regionHandle, [MarshalAs(UnmanagedType.Bool)] bool redraw);
 }
