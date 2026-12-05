@@ -29,7 +29,7 @@ using Avalonia.Media.Immutable;
 using System.Globalization;
 using System.Xml.Linq;
 
-namespace ShareX.Icons;
+namespace ShareX.Icons.Compare.Old;
 
 /// <summary>
 /// An icon read from an SVG file. Only the small part of SVG that the icon files use is understood: basic shapes

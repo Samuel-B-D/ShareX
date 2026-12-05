@@ -79,6 +79,8 @@ public sealed partial class PixelEditorWindow : Window
 
     public PixelEditorWindow(PixelEditorServices services)
     {
+        // The canvas is redrawn on every stroke and zoom: drawn by the GPU while the editor is open.
+        ShareX.AvaloniaUI.Integration.RenderingPolicy.KeepOnGpuWhileOpen(this);
         Services = services;
         Settings = EditorSettings.Load(services.SettingsFilePath);
         _recovery = new Recovery(services.SettingsFilePath);

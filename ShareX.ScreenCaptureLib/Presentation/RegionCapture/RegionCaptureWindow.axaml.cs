@@ -37,6 +37,7 @@ using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ShareX.AvaloniaUI.Input;
+using ShareX.AvaloniaUI.Integration;
 using ShareX.AvaloniaUI.Theming;
 using ShareX.HelpersLib;
 using ShareX.ImageEditor.Core.Annotations;
@@ -139,6 +140,12 @@ public partial class RegionCaptureWindow : Window
     // Created ahead of time, shown cloaked (invisible and not hit-testable) until a capture is attached.
     private bool _prewarmed;
     private DrawingRectangle _prewarmBounds;
+    // The GPU is asked for while a capture is on screen (RenderingPolicy): full screen, magnifier, dimmed layer.
+    private IDisposable? _gpuLease;
+
+    /// <summary>Asks for the GPU until the window closes (not for the warm-up window, which is never shown).</summary>
+    internal void HoldGpu() => _gpuLease ??= RenderingPolicy.Acquire();
+
     // When the capture was attached (Stopwatch timestamp), for the latency log.
     private long _attachedAt;
     private RegionCaptureOptions? _workspaceModelRegionCaptureOptions;
@@ -291,6 +298,7 @@ public partial class RegionCaptureWindow : Window
         }
 
         _request = request ?? throw new ArgumentNullException(nameof(request));
+        _gpuLease = RenderingPolicy.Acquire();
         _attachedAt = Stopwatch.GetTimestamp();
         _imageWidth = Math.Max(1, request.ScreenBounds.Width);
         _imageHeight = Math.Max(1, request.ScreenBounds.Height);
@@ -419,6 +427,8 @@ public partial class RegionCaptureWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _gpuLease?.Dispose();
+        _gpuLease = null;
         Exception? closeException = _startupException;
 
         try

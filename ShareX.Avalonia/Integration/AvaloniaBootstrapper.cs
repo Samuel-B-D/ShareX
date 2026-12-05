@@ -168,8 +168,26 @@ public static class AvaloniaBootstrapper
 
     private static AppBuilder BuildAvaloniaApp()
     {
+        // Windows only: no platform detection (which also carries the other platforms' backends), and the text shaper
+        // is named instead of found. The UI starts on the CPU (RenderingPolicy moves it to the GPU while a heavy window is
+        // open). Windows are made with a redirection bitmap, which both the CPU and the GPU draw to (GpuRenderer switches
+        // between them while running; the other composition modes need the GPU from a window's creation), and
+        // transparent windows (the region capture overlay) get their alpha from it.
         AppBuilder builder = AppBuilder.Configure<ShareXAvaloniaApplication>()
-            .UsePlatformDetect()
+            .UseWin32()
+            .UseSkia()
+            .UseHarfBuzz()
+            .With(new Win32PlatformOptions
+            {
+                RenderingMode = [Win32RenderingMode.Software],
+                CompositionMode = [Win32CompositionMode.RedirectionSurface]
+            })
+            .With(new SkiaOptions
+            {
+                // Opacity is applied to each drawn primitive instead of through a save layer: no offscreen buffer per
+                // translucent control (the overlay's dim layer, toolbars, the magnifier).
+                UseOpacitySaveLayer = false
+            })
             .WithInterFont();
 
 #if DEBUG

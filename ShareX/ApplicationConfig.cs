@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using ShareX.AvaloniaUI.Integration;
 using ShareX.AvaloniaUI.Theming;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
@@ -40,6 +41,10 @@ namespace ShareX
         public DateTime FirstTimeRunDate = DateTime.Now;
         public bool ShowStartScreen = true;
         public bool ShowIconPackPrompt = true;
+
+        // Automatic: the CPU draws the UI, the GPU only while region capture or an editor is open (saves about 100 MB while
+        // ShareX waits in the tray).
+        public GpuAccelerationMode GpuAcceleration = GpuAccelerationMode.Automatic;
         public string FileUploadDefaultDirectory = "";
         public int NameParserAutoIncrementNumber = 0;
         public List<QuickTaskInfo> QuickTaskPresets = QuickTaskInfo.GetDefaultPresets();

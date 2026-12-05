@@ -89,6 +89,8 @@ public sealed partial class PhotoEditorWindow : Window, IEditorHost
 
     public PhotoEditorWindow(PhotoEditorServices services)
     {
+        // The canvas is redrawn on every stroke and zoom: drawn by the GPU while the editor is open.
+        ShareX.AvaloniaUI.Integration.RenderingPolicy.KeepOnGpuWhileOpen(this);
         Services = services;
         Settings = EditorSettings.Load(services.SettingsFilePath);
         _foreground = EditorSettings.ParseColor(Settings.Foreground, SKColors.Black);

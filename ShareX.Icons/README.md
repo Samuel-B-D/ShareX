@@ -7,7 +7,29 @@ The icons used across ShareX, in two packs that the user picks between in Applic
 | `Modern` | `IconPack.Modern` | Line art drawn in `currentColor`, so it follows the theme's text color. |
 | `Legacy` | `IconPack.Legacy` | Full-colour icons with gradients, outlines and highlights. |
 
-Both folders are embedded in the assembly. Open `Preview.html` in a browser to see every icon of either pack.
+Open `Preview.html` in a browser to see every icon of either pack.
+
+## How the icons get into ShareX
+
+The SVG files are not shipped and not parsed at run time. `ShareX.csproj` passes `Modern`, `Legacy` and `Flags` to the
+compiler as `AdditionalFiles` with an `IconPack` value (`Modern`, `Legacy`, `Flag`), and `ShareX.Roslyn`'s
+`IconGenerator` compiles each file at build time into compact drawing data: absolute path commands, transform
+functions, colors with their opacity folded in, gradients, pens and the shapes of masks. The data of a pack is one
+class, `ShareX.Icons.Data.{Pack}IconData` (`ModernIconData`, `LegacyIconData`, `FlagIconData`), with
+`Find(name)`, which returns the data of `name.svg` as a `ReadOnlySpan<byte>` over the assembly's read-only data. The
+format is documented on `IconData` in `ShareX.Roslyn/Icons/IconGenerator.cs`. `IconDrawing` reads it in place,
+the first time an icon is used, into the Avalonia objects it is drawn with (`StreamGeometry`, brushes, pens), and
+`currentColor` is drawn in the Foreground. A pack touches the rest of the code in one place (`ModernIcons` and
+`LegacyIcons` call its `Find`), so a pack's folder, its `AdditionalFiles` line and its generated class can move to
+an assembly of their own.
+
+The generator reads path (every command), rect, circle, ellipse, polygon, polyline, line, g, transforms, opacity,
+fill and stroke (colors, `currentColor`, linear and radial gradients), dashes, fill rules and masks. An SVG feature
+it does not read is a build warning (`SXI001`) and is left out of the icon; a malformed file is an error
+(`SXI002`).
+
+`ShareX.Icons.Compare` (not in `ShareX.sln`) renders every icon of both packs and every flag headless with the compiled
+data and with the SVG parser ShareX used before, and compares the bitmaps exactly. Run it after changing the generator or the reader.
 
 ## File names
 
@@ -38,6 +60,6 @@ The list is enforced by `LegacyIcons.IsModernOnly`, and the photo editor and pix
   line work, `opacity` for shading, and a `<mask>` to cut the gap under a badge or slash.
 - **Legacy:** a 16x16 `viewBox`, in the style of the existing Legacy icons: gradient fills, a darker outline, a light
   highlight, and badges (green plus, red minus, and so on) in the bottom-right corner.
-- Only the SVG features that `SvgIconDrawing` reads are supported: basic shapes and paths, solid and gradient paints,
-  group opacity, transforms and masks.
+- Only the SVG features that `IconGenerator` reads are supported (see above): basic shapes and paths, solid and gradient
+  paints, group opacity, transforms and masks. Others are build warnings.
 - Add the new file name to the icon lists in `Preview.html`.
