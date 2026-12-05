@@ -51,6 +51,10 @@ public static unsafe partial class ThemeFile
     /// <summary>The key of the styles in the theme's root dictionary (a <c>Styles</c> added to the application's).</summary>
     public const string StylesKey = "ShareX.Theme.Styles";
 
+    // The DLL of the editors' styles (not a look: the same for every one), and the key of the photo editor's styles in its theme.
+    private const string EditorsLook = "Editors";
+    private const string PhotoEditorKey = "ShareX.PhotoEditor.Styles";
+
     // The look used when the settings name none, or one that is missing.
     private const string Default = "Modern";
 
@@ -60,12 +64,12 @@ public static unsafe partial class ThemeFile
     // The look in use: its DLL's path and module, its root, and its objects that hold the DLL's functions.
     private static string _currentPath = string.Empty;
     private static nint _currentModule;
-    private static List<WeakReference> _currentHolders = [];
+    private static ThemeHost.Holders _currentHolders = new(0);
     private static ResourceDictionary? _root;
     private static IStyle? _styles;
 
     // The DLLs of the looks used before, still mapped (FreeUnused).
-    private static readonly List<(nint Module, List<WeakReference> Holders)> Retired = [];
+    private static readonly List<(nint Module, ThemeHost.Holders Holders)> Retired = [];
 
     /// <summary>Called with the phases of the load (the start's trace), from the thread that does them.</summary>
     public static Action<string>? Trace { get; set; }
@@ -82,16 +86,18 @@ public static unsafe partial class ThemeFile
     /// <summary>The looks beside ShareX.exe, in name order: each theme DLL's name.</summary>
     public static string[] Installed()
     {
-        string[] files = Directory.GetFiles(AppContext.BaseDirectory, $"{Prefix}*.dll");
-        string[] looks = new string[files.Length];
+        List<string> looks = [];
 
-        for (int i = 0; i < files.Length; i++)
+        foreach (string file in Directory.GetFiles(AppContext.BaseDirectory, $"{Prefix}*.dll"))
         {
-            looks[i] = Look(files[i]);
+            if (!IsEditors(file))
+            {
+                looks.Add(Look(file));
+            }
         }
 
-        Array.Sort(looks, StringComparer.Ordinal);
-        return looks;
+        looks.Sort(StringComparer.Ordinal);
+        return [.. looks];
     }
 
     /// <summary>
@@ -165,7 +171,7 @@ public static unsafe partial class ThemeFile
             return null;
         }
 
-        (nint Module, List<WeakReference> Holders) before = (_currentModule, _currentHolders);
+        (nint Module, ThemeHost.Holders Holders) before = (_currentModule, _currentHolders);
         nint module = Map(path);
 
         if (Made(path, module) is not { } made)
@@ -227,7 +233,7 @@ public static unsafe partial class ThemeFile
 
         for (int i = Retired.Count - 1; i >= 0; i--)
         {
-            (nint module, List<WeakReference> holders) = Retired[i];
+            (nint module, ThemeHost.Holders holders) = Retired[i];
             int alive = 0;
 
             foreach (WeakReference holder in holders)
@@ -260,7 +266,7 @@ public static unsafe partial class ThemeFile
             return null;
         }
 
-        List<WeakReference> holders = new(256);
+        ThemeHost.Holders holders = new(256);
         ResourceDictionary made = ThemeHost.Create(GetProcAddress(module, "ShareXCreateTheme"), GetProcAddress(module, "ShareXThemeAccent"), holders);
 
         _currentPath = path;
@@ -274,6 +280,45 @@ public static unsafe partial class ThemeFile
 
     // Where the DLL's icon packs are, for the icons to be read in place: the packs it has, and none of those it has not. The
     // icons read before (from the DLL of the look before) are forgotten.
+    // The editors' DLL, mapped when the first editor window needs it (never freed: its styles are needed again by every window).
+    private static nint _editorsModule;
+    private static bool _editorsTried;
+
+    /// <summary>
+    /// A new styles object of the photo editor's theme for a window (a Styles has one owner), from the editors' DLL, which is mapped
+    /// the first time: null (logged once) when it is missing or cannot be used, and the window shows without the editor's styles.
+    /// </summary>
+    public static Styles? CreatePhotoEditorStyles()
+    {
+        if (!_editorsTried)
+        {
+            _editorsTried = true;
+            string path = Named(EditorsLook);
+            nint module = Map(path);
+
+            if (Problem(module) is { } problem)
+            {
+                Log?.Invoke($"The editors' theme {path} {problem}.");
+                if (module != 0)
+                {
+                    FreeLibrary(module);
+                }
+            }
+            else
+            {
+                _editorsModule = module;
+            }
+        }
+
+        if (_editorsModule == 0)
+        {
+            return null;
+        }
+
+        ResourceDictionary made = ThemeHost.CreateAdditional(GetProcAddress(_editorsModule, "ShareXCreateTheme"), new ThemeHost.Holders(64));
+        return made.TryGetResource(PhotoEditorKey, null, out object? styles) ? styles as Styles : null;
+    }
+
     private static void SetIcons(nint module)
     {
         nint export = GetProcAddress(module, "ShareXThemeIcons");
@@ -303,6 +348,9 @@ public static unsafe partial class ThemeFile
             : null;
     }
 
+    // The editors' DLL is a theme DLL beside the looks, but not a look.
+    private static bool IsEditors(string path) => string.Equals(Look(path), EditorsLook, StringComparison.OrdinalIgnoreCase);
+
     // A theme DLL's look: its file name between the prefix and ".dll".
     private static string Look(string path)
     {
@@ -326,7 +374,7 @@ public static unsafe partial class ThemeFile
 
         foreach (string file in Directory.EnumerateFiles(AppContext.BaseDirectory, $"{Prefix}*.dll"))
         {
-            if (!string.Equals(file, except, StringComparison.OrdinalIgnoreCase) && (first.Length == 0 || string.CompareOrdinal(file, first) < 0))
+            if (!IsEditors(file) && !string.Equals(file, except, StringComparison.OrdinalIgnoreCase) && (first.Length == 0 || string.CompareOrdinal(file, first) < 0))
             {
                 first = file;
             }

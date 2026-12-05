@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    x:Class="ShareX.AvaloniaUI.Theming.EditorsLook"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:photo="using:ShareX.PhotoEditor.UI.Theme">
+    <!--
+        The root of the editors' theme DLL (ShareX.Themes.Editors.dll): the photo editor's styles, under the key ThemeFile.PhotoEditorKey.
+        Each photo editor window needs a styles object of its own (a Styles has one owner), so ShareX makes this DLL's theme once for
+        each window (ThemeFile.CreatePhotoEditorStyles). The DLL is the same whatever the icon pack: the photo editor is always dark
+        and keeps its own icons.
+    -->
+    <photo:PhotoEditorStyles x:Key="ShareX.PhotoEditor.Styles" />
+</ResourceDictionary>

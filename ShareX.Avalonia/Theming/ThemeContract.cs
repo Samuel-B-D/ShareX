@@ -44,6 +44,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.Transformation;
 using Avalonia.Styling;
 using ShareX.AvaloniaUI.Controls;
+using ShareX.Icons;
 using ShareX.AvaloniaUI.Motion;
 using ShareX.AvaloniaUI.Theming;
 using Path = Avalonia.Controls.Shapes.Path;
@@ -72,7 +73,7 @@ using XamlDataTemplate = Avalonia.Markup.Xaml.Templates.DataTemplate;
     typeof(TreeViewItem), typeof(ButtonSpinner), typeof(FlyoutPresenter), typeof(MenuFlyoutPresenter), typeof(DataValidationErrors),
     typeof(UniformGrid), typeof(Canvas), typeof(LayoutTransformControl), typeof(RowDefinition), typeof(ScrollGestureRecognizer),
     typeof(KeyboardNavigation), typeof(Cursor),
-    typeof(ToggleButton), typeof(Thumb),
+    typeof(ToggleButton), typeof(Thumb), typeof(RepeatButton),
     typeof(WindowTransparencyLevel),
     typeof(WindowDrawnDecorations), typeof(WindowDrawnDecorationsContent),
     typeof(TextBox), typeof(ScrollBar), typeof(ScrollViewer), typeof(HeaderedContentControl), typeof(TextElement), typeof(Inline),
@@ -80,7 +81,7 @@ using XamlDataTemplate = Avalonia.Markup.Xaml.Templates.DataTemplate;
 
     // The controls ShareX's other assemblies make in code (menus, tab pages, expanders, the color picker windows' parts: their C# is not
     // walked) and what their templates are made of.
-    typeof(Menu), typeof(TabControl), typeof(TabItem), typeof(Expander), typeof(DropDownButton), typeof(PathIcon), typeof(TickBar),
+    typeof(Menu), typeof(SplitButton), typeof(TextTrimming), typeof(ToolTipTextConverter), typeof(TabControl), typeof(TabItem), typeof(Expander), typeof(DropDownButton), typeof(PathIcon), typeof(TickBar),
     typeof(ColorPreviewer), typeof(ColorSlider), typeof(ColorSpectrum), typeof(FluentColorPalette), typeof(OverlayPopupHost), typeof(Flyout),
     typeof(CompiledBinding), typeof(ImmutableSolidColorBrush), typeof(DrawingBrush), typeof(VisualBrush), typeof(TileBrush),
     typeof(PathGeometry), typeof(PathFigure), typeof(PathFigures), typeof(PathSegment), typeof(PathSegments), typeof(BezierSegment),
@@ -92,7 +93,7 @@ using XamlDataTemplate = Avalonia.Markup.Xaml.Templates.DataTemplate;
     typeof(ColorComponent), typeof(Corners), typeof(TickBarPlacement), typeof(TileMode), typeof(FrameTransitionTargets),
 
     // ShareX's own controls the theme templates use.
-    typeof(IconPresenter), typeof(FrameIndeterminateBar))]
+    typeof(IconPresenter), typeof(FrameIndeterminateBar), typeof(IconView))]
 
 namespace ShareX.AvaloniaUI.Theming
 {

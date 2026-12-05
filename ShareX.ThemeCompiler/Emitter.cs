@@ -360,6 +360,8 @@ internal sealed partial class Emitter
                 return body.Remember(value, this.Path(body, path));
             case BindingBase binding when this.Accent(body, binding) is { } accent:
                 return body.Remember(value, accent);
+            case BoxShadows { Count: 0 }:
+                return "h->BoxShadow(0.0, 0.0, 0.0, 0.0, 0, 2)";
             case BoxShadows { Count: 1 } shadows:
             {
                 var shadow = shadows[0];
@@ -436,7 +438,16 @@ internal sealed partial class Emitter
             body.Line($"h->BindingAnchor({made}, {anchorLocal});");
         }
 
-        if (value is IList list && value is not AvaloniaObject)
+        // A list's items (a Styles is an Avalonia object that is also the list of its styles).
+        if (value is Styles styles)
+        {
+            var items = this.surface.Id("items", Surface.TypeName(type));
+            foreach (var item in (IEnumerable<IStyle>)styles)
+            {
+                body.Line($"h->AddItem({made}, {items}, {this.Value(body, item)});");
+            }
+        }
+        else if (value is IList list && value is not AvaloniaObject)
         {
             var items = this.surface.Id("items", Surface.TypeName(type));
             foreach (var item in list)

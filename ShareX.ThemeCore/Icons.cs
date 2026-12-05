@@ -25,6 +25,9 @@ namespace ShareX.Themes
         {
             switch (pack)
             {
+                // (A theme with no icons, the editors', has no case but this.)
+                default:
+                    break;
 #if ICONS_MODERN
                 case 0:
                     *index = (byte*)global::ShareX.Icons.Data.ModernIconData.Index.Pointer;

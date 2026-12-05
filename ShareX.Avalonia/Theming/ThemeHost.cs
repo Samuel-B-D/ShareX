@@ -58,7 +58,7 @@ internal static unsafe class ThemeHost
     // What holds functions of the DLL whose code runs now (the theme being made, or the one whose deferred entry or
     // template is being built): its dictionary, its templates, its deferred entries, weakly. Once none is left, nothing
     // can call into that DLL again, and it can be freed (ThemeFile.FreeUnused).
-    private static List<WeakReference>? holders;
+    private static Holders? holders;
 
     /// <summary>
     /// Builds the theme of a loaded DLL: calls its ShareXCreateTheme and gives the root dictionary it made. The theme's
@@ -66,25 +66,49 @@ internal static unsafe class ThemeHost
     /// variant to. <paramref name="theirs"/> gets, weakly, every object made then or later that holds one of the DLL's
     /// functions. A theme made after another replaces it: the accent goes to the new one, which keeps values of its own.
     /// </summary>
-    public static ResourceDictionary Create(nint createTheme, nint accent, List<WeakReference> theirs)
+    public static ResourceDictionary Create(nint createTheme, nint accent, Holders theirs)
     {
         accentExport = accent;
         Cells.Clear();
+        return Make(createTheme, theirs);
+    }
+
+    /// <summary>
+    /// Builds the theme of another loaded DLL, for use beside the one in use (the editors' styles): its own root dictionary for its
+    /// own resources, and none of the accent the look in use follows.
+    /// </summary>
+    public static ResourceDictionary CreateAdditional(nint createTheme, Holders theirs) => Make(createTheme, theirs);
+
+    private static ResourceDictionary Make(nint createTheme, Holders theirs)
+    {
         var mark = count;
         var outer = holders;
+        var outerRoot = root;
         holders = theirs;
         try
         {
             var made = (ResourceDictionary)Target(((delegate* unmanaged[Stdcall]<Table*, nint>)createTheme)(TableOnce()))!;
-            root = made;
+            theirs.Root = made;
             theirs.Add(new WeakReference(made));
             return made;
         }
         finally
         {
             holders = outer;
+            root = outerRoot;
             Release(mark);
         }
+    }
+
+    /// <summary>What holds the functions of one theme DLL, weakly, and the theme's root dictionary (its own resources).</summary>
+    public sealed class Holders : List<WeakReference>
+    {
+        public Holders(int capacity)
+            : base(capacity)
+        {
+        }
+
+        public ResourceDictionary? Root { get; set; }
     }
 
     /// <summary>
@@ -188,11 +212,13 @@ internal static unsafe class ThemeHost
 
     // A function of the theme's (a deferred entry's, a template's): what it made, its handles released. What it makes
     // that holds its DLL's functions goes to that DLL's holders.
-    private static object? Call(nint function, object? argument, List<WeakReference>? theirs)
+    private static object? Call(nint function, object? argument, Holders? theirs)
     {
         var mark = count;
         var outer = holders;
+        var outerRoot = root;
         holders = theirs;
+        root = theirs?.Root ?? root;
         try
         {
             return Target(((delegate* unmanaged[Stdcall]<Table*, nint, nint>)function)(table, Handle(argument)));
@@ -200,6 +226,7 @@ internal static unsafe class ThemeHost
         finally
         {
             holders = outer;
+            root = outerRoot;
             Release(mark);
         }
     }
@@ -391,7 +418,7 @@ internal static unsafe class ThemeHost
         }));
     }
 
-    private static Func<IServiceProvider, object> Builder<T>(nint function, INameScope? parent, List<WeakReference>? theirs)
+    private static Func<IServiceProvider, object> Builder<T>(nint function, INameScope? parent, Holders? theirs)
         where T : class => _ =>
     {
         var names = parent is null ? new NameScope() : (INameScope)NewChildNameScope(parent);
@@ -470,7 +497,8 @@ internal static unsafe class ThemeHost
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint BoxShadow(double x, double y, double blur, double spread, uint color, int inset) =>
-        Handle(new BoxShadows(new BoxShadow { OffsetX = x, OffsetY = y, Blur = blur, Spread = spread, Color = Color.FromUInt32(color), IsInset = inset != 0 }));
+        // inset 2: no shadow at all (the XAML value none).
+        Handle(inset == 2 ? default(BoxShadows) : new BoxShadows(new BoxShadow { OffsetX = x, OffsetY = y, Blur = blur, Spread = spread, Color = Color.FromUInt32(color), IsInset = inset != 0 }));
 
     // A geometry from the commands the theme compiler recorded (ShareX.ThemeCompiler/Recording.cs: the format), read in
     // place from the DLL's static data.
@@ -549,7 +577,7 @@ internal static unsafe class ThemeHost
     private static extern void SetDefaultAnchor(CompiledBinding binding, WeakReference? anchor);
 
     // A deferred entry of the theme's: its function, called with the dictionary that holds it.
-    private sealed class DeferredEntry(nint function, ResourceDictionary owner, List<WeakReference>? theirs) : IDeferredContent
+    private sealed class DeferredEntry(nint function, ResourceDictionary owner, Holders? theirs) : IDeferredContent
     {
         public object? Build(IServiceProvider? serviceProvider) => Call(function, owner, theirs);
     }

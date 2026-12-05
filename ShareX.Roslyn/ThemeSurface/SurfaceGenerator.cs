@@ -53,7 +53,7 @@ public sealed class SurfaceGenerator : IIncrementalGenerator
 {
     private static readonly HashSet<string> AvaloniaAssemblies = new(StringComparer.Ordinal)
     {
-        "Avalonia.Base", "Avalonia.Controls", "Avalonia.Markup", "Avalonia.Markup.Xaml", "Avalonia.Controls.ColorPicker",
+        "Avalonia.Base", "Avalonia.Controls", "Avalonia.Markup", "Avalonia.Markup.Xaml", "Avalonia.Controls.ColorPicker", "ShareX.Icons",
     };
 
     private static readonly string[] Kinds = ["type", "new", "property", "member", "collection", "items", "enum", "ctor", "text", "static", "array", "path", "command"];
