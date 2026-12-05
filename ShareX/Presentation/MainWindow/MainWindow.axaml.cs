@@ -180,6 +180,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void ShowAndActivate()
     {
+        if (Benchmark.IsActive)
+        {
+            // Out of sight: cloaked, out of the taskbar, never activated.
+            if (!IsVisible && Benchmark.PrepareWindow(this))
+            {
+                Show();
+            }
+
+            return;
+        }
+
         if (_trayMenuAnchor != null)
         {
             CloseActiveContextMenu();

@@ -42,6 +42,9 @@ public sealed class WindowsTrayIcon : IDisposable
     private bool visible, added;
     public event Action<InputMouseButton> MouseDown, MouseUp;
 
+    /// <summary>The icon was added to the notification area (also again after Explorer restarts); for the resource benchmark.</summary>
+    public static event Action IconAdded;
+
     public WindowsTrayIcon(IHotkeyHost host)
     {
         this.host = host;
@@ -98,8 +101,10 @@ public sealed class WindowsTrayIcon : IDisposable
         }
         else if (icon != IntPtr.Zero)
         {
+            bool wasAdded = added;
             added = ShellNotifyIcon(added ? 1u : 0u, ref data); // NIM_MODIFY / NIM_ADD
             if (!added) DebugHelper.WriteLine("Unable to update the Windows tray icon.");
+            else if (!wasAdded) IconAdded?.Invoke();
         }
     }
 
