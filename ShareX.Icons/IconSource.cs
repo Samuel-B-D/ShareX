@@ -43,6 +43,14 @@ public enum IconDataPack
 public static unsafe class IconSource
 {
     private static readonly Pack[] Packs = new Pack[3];
+    private static readonly bool[] Asked = new bool[3];
+
+    /// <summary>
+    /// Called once when a pack's icons are wanted and the loaded theme DLL has none (the Modern DLL has no Legacy icons, yet the
+    /// icon pack prompt and the start screen preview the Legacy look next to the Modern one): it may set the pack from another
+    /// DLL with <see cref="Set"/>. Called on the thread that asks, again only after <see cref="Reset"/>.
+    /// </summary>
+    public static Action<IconDataPack>? Missing { get; set; }
 
     /// <summary>
     /// Sets where a pack's data is (the loaded DLL's static data, which stays mapped while it is set), or clears the pack with a
@@ -56,6 +64,7 @@ public static unsafe class IconSource
     /// <summary>Forgets the icons read so far (the data they were read from is about to go).</summary>
     public static void Reset()
     {
+        Array.Clear(Asked);
         ModernIcons.Clear();
         IconCatalog.ClearLegacy();
     }
@@ -64,6 +73,17 @@ public static unsafe class IconSource
     internal static ReadOnlySpan<byte> Find(IconDataPack pack, string name)
     {
         Pack found = Packs[(int)pack];
+
+        if (found.Index == null && Missing != null && !Asked[(int)pack])
+        {
+            Asked[(int)pack] = true;
+            Missing(pack);
+            found = Packs[(int)pack];
+
+            // Icons found missing before this pack came are looked up again.
+            IconCatalog.ClearLegacy();
+        }
+
         return found.Index == null
             ? default
             : IconIndex.Find(name, new ReadOnlySpan<byte>(found.Index, found.IndexLength), new ReadOnlySpan<byte>(found.Data, found.DataLength));

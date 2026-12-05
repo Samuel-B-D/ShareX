@@ -27,6 +27,10 @@
     <Copy SourceFiles="@(ShareXThemeDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="ShareXPublishThemes" AfterTargets="ComputeResolvedFilesToPublishList">
+    <!-- Those the build made; a publish that skips the build did not run it: the DLLs the build left in the output folder. -->
+    <ItemGroup Condition="'@(ShareXThemeDll)' == ''">
+      <ShareXThemeDll Include="$(OutDir)ShareX.Themes.*.dll" />
+    </ItemGroup>
     <ItemGroup>
       <ResolvedFileToPublish Include="@(ShareXThemeDll)" RelativePath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

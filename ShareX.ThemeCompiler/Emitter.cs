@@ -60,6 +60,9 @@ internal sealed partial class Emitter
     private readonly Dictionary<Type, object> defaults = [];
     private readonly Dictionary<Type, List<PropertyInfo>> clrMembers = [];
 
+    // Past this many locals a function hands its styles to functions of their own (Chunk).
+    private const int MaxLocals = 100;
+
     private int functionCount;
     private int dataCount;
     private int templateCount;
@@ -297,6 +300,21 @@ internal sealed partial class Emitter
         return name;
     }
 
+    // A function (not an export: called by the function that needs the value) making one object of a long list: the call that gives it.
+    private string Chunk(object root, bool hasOwner)
+    {
+        var name = "C" + this.functionCount++;
+        var body = new Body(this, root) { HasOwner = hasOwner };
+        var made = this.Value(body, root);
+        body.Line($"return {made};");
+        this.functions.AppendLine();
+        this.functions.AppendLine($"    private static nint {name}(ThemeHost* h{(hasOwner ? ", nint owner" : string.Empty)})");
+        this.functions.AppendLine("    {");
+        this.functions.Append(body.Code);
+        this.functions.AppendLine("    }");
+        return $"{name}(h{(hasOwner ? ", owner" : string.Empty)})";
+    }
+
     /// <summary>The code of a value: a handle (nint) expression, its making written into the body first.</summary>
     public string Value(Body body, object? value)
     {
@@ -444,7 +462,10 @@ internal sealed partial class Emitter
             var items = this.surface.Id("items", Surface.TypeName(type));
             foreach (var item in (IEnumerable<IStyle>)styles)
             {
-                body.Line($"h->AddItem({made}, {items}, {this.Value(body, item)});");
+                // Each style in a function of its own: all of the application styles in one would be thousands of locals, a stack
+                // frame of tens of kilobytes that needs the runtime's stack probe (which a theme DLL has not, on ARM64) and is
+                // slow to compile.
+                body.Line($"h->AddItem({made}, {items}, {this.Chunk(item, body.HasOwner)});");
             }
         }
         else if (value is IList list && value is not AvaloniaObject)
@@ -496,7 +517,9 @@ internal sealed partial class Emitter
                 var id = this.surface.Id("collection", type, member.Name);
                 foreach (var item in items)
                 {
-                    body.Line($"h->Add({made}, {id}, {this.Value(body, item)});");
+                    // A long function is a stack frame of kilobytes (the compiler keeps no slot free for a local past 1024, and needs the runtime's stack probe for it, which a theme DLL has not on ARM64): the styles of a big control theme are made by functions of their own.
+                    var itemCode = item is IStyle && body.Locals > MaxLocals ? this.Chunk(item, body.HasOwner) : this.Value(body, item);
+                    body.Line($"h->Add({made}, {id}, {itemCode});");
                 }
 
                 continue;
@@ -824,6 +847,9 @@ internal sealed partial class Emitter
     public sealed class Body(Emitter emitter, object? root)
     {
         private int locals;
+
+        // How many locals the function has so far.
+        public int Locals => this.locals;
 
         public object? Root { get; } = root;
 

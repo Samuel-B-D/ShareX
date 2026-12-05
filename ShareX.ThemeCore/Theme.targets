@@ -102,10 +102,11 @@
         <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(RoslynTargetsPath)\bincore\csc.dll&quot; @&quot;$(ShareXThemeWork)csc.rsp&quot;" />
         <Exec Command="&quot;$(ShareXIlcPackage)tools\ilc.exe&quot; &quot;$(ShareXThemeIl)&quot; -o &quot;$(ShareXThemeObj)&quot; --systemmodule $(ShareXThemeName).il --targetos windows --targetarch $(_ShareXIlcArch) --nativelib --export-unmanaged-entrypoints --exportsfile &quot;$(ShareXThemeDef)&quot; -O" />
         <Exec Command="&quot;$([System.IO.Path]::GetDirectoryName('$(ShareXLinker)'))\cl.exe&quot; /nologo /c /GS- /Zl /Fo&quot;$(ShareXThemeObj).runtime.obj&quot; &quot;$(MSBuildThisFileDirectory)Runtime.c&quot;" />
-        <!-- The stack probe the compiled code calls for a frame bigger than a page: no runtime here to have it (StackProbe.*.asm). -->
+        <!-- The stack probe the compiled code calls for a frame bigger than a page: no runtime here to have it (StackProbe.*.asm; ARM64's code probes inline). -->
         <Exec Condition="'$(ShareXThemePlatform)' == 'x64'" Command="&quot;$([System.IO.Path]::GetDirectoryName('$(ShareXLinker)'))\ml64.exe&quot; /nologo /c /Fo&quot;$(ShareXThemeObj).probe.obj&quot; &quot;$(MSBuildThisFileDirectory)StackProbe.x64.asm&quot;" />
+        <Exec Condition="'$(ShareXThemePlatform)' == 'x86'" Command="&quot;$([System.IO.Path]::GetDirectoryName('$(ShareXLinker)'))\ml.exe&quot; /nologo /c /Fo&quot;$(ShareXThemeObj).probe.obj&quot; &quot;$(MSBuildThisFileDirectory)StackProbe.x86.asm&quot;" />
         <PropertyGroup>
-            <_ShareXProbeObj Condition="'$(ShareXThemePlatform)' == 'x64'">&quot;$(ShareXThemeObj).probe.obj&quot;</_ShareXProbeObj>
+            <_ShareXProbeObj Condition="'$(ShareXThemePlatform)' != 'ARM64' and '$(ShareXThemePlatform)' != 'arm64'">&quot;$(ShareXThemeObj).probe.obj&quot;</_ShareXProbeObj>
         </PropertyGroup>
         <Exec Command="&quot;$(ShareXLinker)&quot; /nologo /DLL /NOENTRY /NODEFAULTLIB /MACHINE:$(_ShareXMachine) $(_ShareXSafeSeh) /OPT:REF /OPT:ICF /DEF:&quot;$(ShareXThemeDef)&quot; /OUT:&quot;$(ShareXThemeDll)&quot; &quot;$(ShareXThemeObj)&quot; &quot;$(ShareXThemeObj).runtime.obj&quot; $(_ShareXProbeObj)" />
     </Target>

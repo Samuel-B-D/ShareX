@@ -319,9 +319,46 @@ public static unsafe partial class ThemeFile
         return made.TryGetResource(PhotoEditorKey, null, out object? styles) ? styles as Styles : null;
     }
 
+    // The DLL of another look mapped only for the icons of a pack the look in use has none of (a preview of the other icon pack).
+    private static nint _previewModule;
+
+    private static void SetPreviewIcons(IconDataPack pack)
+    {
+        // Only a look's own pack is looked for in its DLL (the flags are in both).
+        if (pack == IconDataPack.Flag || _previewModule != 0)
+        {
+            return;
+        }
+
+        nint module = Map(Named(pack.ToString()));
+
+        if (module == 0)
+        {
+            return;
+        }
+
+        nint export = GetProcAddress(module, "ShareXThemeIcons");
+        byte* index = null;
+        byte* data = null;
+        int indexLength = 0;
+        int dataLength = 0;
+
+        if (export != 0 && Problem(module) == null
+            && ((delegate* unmanaged[Stdcall]<int, byte**, int*, byte**, int*, int>)export)((int)pack, &index, &indexLength, &data, &dataLength) != 0)
+        {
+            _previewModule = module;
+            IconSource.Set(pack, index, indexLength, data, dataLength);
+        }
+        else
+        {
+            FreeLibrary(module);
+        }
+    }
+
     private static void SetIcons(nint module)
     {
         nint export = GetProcAddress(module, "ShareXThemeIcons");
+        IconSource.Missing = SetPreviewIcons;
 
         for (int pack = 0; pack < 3; pack++)
         {
@@ -334,6 +371,13 @@ public static unsafe partial class ThemeFile
         }
 
         IconSource.Reset();
+
+        // The preview of the look before is no longer pointed to by any pack.
+        if (_previewModule != 0)
+        {
+            FreeLibrary(_previewModule);
+            _previewModule = 0;
+        }
     }
 
     // Why the mapped DLL is not a theme ShareX can use; null when it is.
