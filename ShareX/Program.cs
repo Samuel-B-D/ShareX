@@ -46,6 +46,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        StartupTrace.Begin();
         ApplicationDiagnostics.Initialize();
         _startTimer = Stopwatch.StartNew();
         ApplicationCommandLine.Initialize(args);
@@ -61,6 +62,7 @@ internal static class Program
         SystemOptions.UpdateSystemOptions();
         PersonalPathManager.Initialize();
         DebugHelper.Init(AppPaths.LogsFilePath);
+        StartupTrace.Mark("paths and log ready");
 
         StartupOptions.IsAdmin = Helpers.IsAdministrator();
         // The benchmark never takes part in the single instance protocol: it must not reach a ShareX the user runs.
@@ -69,6 +71,7 @@ internal static class Program
         using (SingleInstanceManager singleInstanceManager = new(
             ApplicationInfo.MutexName, ApplicationInfo.PipeName, !StartupOptions.MultiInstance, args))
         {
+            StartupTrace.Mark("single instance checked");
             if (!singleInstanceManager.IsSingleInstance || singleInstanceManager.IsFirstInstance)
             {
                 singleInstanceManager.ArgumentsReceived += SingleInstanceCommandRouter.ArgumentsReceived;
@@ -109,6 +112,7 @@ internal static class Program
         }
 
         ApplicationDiagnostics.WriteStartupFlags();
+        StartupTrace.Mark("folders and file types ready");
 
         GpuRenderer.Log = DebugHelper.WriteLine;
         GpuRenderer.ShaderCachePath = StartupOptions.Sandbox ? null : AppPaths.ShaderCacheFilePath;
@@ -116,8 +120,10 @@ internal static class Program
         DebugHelper.WriteLine("Avalonia application initializing.");
         AvaloniaBootstrapper.Initialize(args, StartApplicationAsync, ApplicationLifecycle.OnAvaloniaStopped);
         ApplicationDiagnostics.InitializeAvalonia();
+        StartupTrace.Mark("Avalonia set up");
 
         SettingManager.LoadInitialSettings();
+        StartupTrace.Mark("application config loaded");
         if (Benchmark.IsActive)
         {
             Benchmark.ApplySettings(ApplicationState.Settings);
@@ -131,6 +137,8 @@ internal static class Program
             CleanupManager.CleanupAsync();
         }
 
+        StartupTrace.Mark("settings, language and update manager ready");
+
         DebugHelper.WriteLine("Avalonia application starting.");
         AvaloniaBootstrapper.Run();
         GpuRenderer.FlushShaderCache();
@@ -140,6 +148,7 @@ internal static class Program
 
     private static async Task StartApplicationAsync()
     {
+        StartupTrace.Mark("Avalonia started");
         if (Benchmark.IsActive)
         {
             Benchmark.Start();
@@ -183,8 +192,10 @@ internal static class Program
         MainForm hotkeyHost = new();
         ApplicationLifecycle.AttachHost(hotkeyHost);
         hotkeyHost.Initialize();
+        StartupTrace.Mark("hotkey host and tray icon ready");
 
         await ApplicationSettingsRuntime.InitializeAsync(hotkeyHost);
+        StartupTrace.Mark("hotkeys registered");
 
         bool showMainWindow = !(StartupOptions.SilentRun || ApplicationState.Settings.SilentRun) ||
             !ApplicationState.Settings.ShowTray;
@@ -200,6 +211,7 @@ internal static class Program
         }
 
         IconPackPromptWindow.ShowOnceWithMainWindow();
+        StartupTrace.Mark("main window shown");
 
         DebugHelper.WriteLine("Startup time: {0} ms", _startTimer.ElapsedMilliseconds);
         await ApplicationCommandLine.ExecuteInitialAsync();
@@ -210,5 +222,7 @@ internal static class Program
         }
 
         DebugHelper.WriteLine("Hotkey host init finished.");
+        StartupTrace.Mark("start settled");
+        StartupTrace.WriteSummary();
     }
 }

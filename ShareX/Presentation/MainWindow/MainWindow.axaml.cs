@@ -217,6 +217,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Activate();
         MainWindowIntegration.ReportVisibility(true);
+        TraceFirstFrame();
+    }
+
+    private bool _firstFrameTraced;
+
+    // Startup timing only: when the compositor has rendered the window's first frame.
+    private async void TraceFirstFrame()
+    {
+        if (_firstFrameTraced)
+        {
+            return;
+        }
+
+        _firstFrameTraced = true;
+        StartupTrace.Mark("main window shown (first show returned)");
+
+        if (Avalonia.Rendering.Composition.Compositor.TryGetDefaultCompositor() is { } compositor)
+        {
+            await compositor.RequestCompositionBatchCommitAsync().Rendered;
+            StartupTrace.Mark("main window first frame rendered");
+            StartupTrace.WriteSummary();
+        }
     }
 
     public void HideToTray()
