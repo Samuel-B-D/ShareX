@@ -85,7 +85,8 @@ internal sealed class MainForm
             ApplicationState.HotkeyManager = hotkeyManager;
         }
 
-        hotkeyManager.UpdateHotkeys(ApplicationState.HotkeysConfig.Hotkeys, !StartupOptions.IgnoreHotkeyWarning);
+        // The benchmark registers no global hotkey: it would take them from a ShareX the user runs (or fail and warn).
+        hotkeyManager.UpdateHotkeys(Benchmark.IsActive ? [] : ApplicationState.HotkeysConfig.Hotkeys, !StartupOptions.IgnoreHotkeyWarning);
         DebugHelper.WriteLine("HotkeyManager started.");
     }
 

@@ -49,6 +49,7 @@ internal static class Program
         ApplicationDiagnostics.Initialize();
         _startTimer = Stopwatch.StartNew();
         ApplicationCommandLine.Initialize(args);
+        Benchmark.Configure();
 
 #if STEAM
         if (ApplicationCommandLine.TryHandleUninstall())
@@ -62,7 +63,8 @@ internal static class Program
         DebugHelper.Init(AppPaths.LogsFilePath);
 
         StartupOptions.IsAdmin = Helpers.IsAdministrator();
-        StartupOptions.MultiInstance = ApplicationCommandLine.IsCommandPresent("multi", "m");
+        // The benchmark never takes part in the single instance protocol: it must not reach a ShareX the user runs.
+        StartupOptions.MultiInstance = Benchmark.IsActive || ApplicationCommandLine.IsCommandPresent("multi", "m");
 
         using (SingleInstanceManager singleInstanceManager = new(
             ApplicationInfo.MutexName, ApplicationInfo.PipeName, !StartupOptions.MultiInstance, args))
@@ -76,6 +78,7 @@ internal static class Program
 
         ApplicationLifecycle.RestartIfRequested();
         DebugHelper.Flush();
+        Benchmark.CleanUp();
     }
 
     private static void Run(string[] args)
@@ -100,7 +103,11 @@ internal static class Program
         StartupOptions.IgnoreHotkeyWarning = ApplicationCommandLine.IsCommandPresent("NoHotkeys");
 
         PersonalPathManager.CreateApplicationFolders();
-        FileTypeRegistration.RegisterMissingExtensions();
+        if (!Benchmark.IsActive)
+        {
+            FileTypeRegistration.RegisterMissingExtensions();
+        }
+
         ApplicationDiagnostics.WriteStartupFlags();
 
         DebugHelper.WriteLine("Avalonia application initializing.");
@@ -108,9 +115,18 @@ internal static class Program
         ApplicationDiagnostics.InitializeAvalonia();
 
         SettingManager.LoadInitialSettings();
+        if (Benchmark.IsActive)
+        {
+            Benchmark.ApplySettings(ApplicationState.Settings);
+        }
+
         ApplicationState.UpdateManager = new ShareXUpdateManager();
         LanguageHelper.ChangeLanguage(ApplicationState.Settings.Language);
-        CleanupManager.CleanupAsync();
+
+        if (!Benchmark.IsActive)
+        {
+            CleanupManager.CleanupAsync();
+        }
 
         DebugHelper.WriteLine("Avalonia application starting.");
         AvaloniaBootstrapper.Run();
@@ -120,6 +136,11 @@ internal static class Program
 
     private static async Task StartApplicationAsync()
     {
+        if (Benchmark.IsActive)
+        {
+            Benchmark.Start();
+        }
+
         ImageEditorIntegration.Initialize();
         // Create the Direct3D devices used by the fast screen capture path off the UI thread.
         ShareX.ScreenCaptureLib.Screenshot.WarmupFastCapture();

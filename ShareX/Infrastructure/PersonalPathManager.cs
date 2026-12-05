@@ -61,6 +61,15 @@ internal static class PersonalPathManager
             return;
         }
 
+        if (Benchmark.IsActive)
+        {
+            // A throwaway profile: nothing of the user's (PersonalPath.cfg, registry, portable files) is read or written.
+            CustomPersonalPath = Benchmark.ProfileFolder;
+            DetectionMethod = "Benchmark";
+            EnsurePersonalFolder();
+            return;
+        }
+
         if (ApplicationCommandLine.IsCommandPresent("portable", "p"))
         {
             StartupOptions.Portable = true;

@@ -1,0 +1,39 @@
+# ShareX's resource limits: what `ShareX.exe -benchmark` measures (ShareX/Infrastructure/Benchmark.cs) must stay within
+# these, or the resource test fails (tools/Performance-Tests.ps1 checks the average of its runs; tools/README.md says what
+# each measure is). A NativeAOT Release build (win-x64) on a fresh profile with the default settings, measured once the
+# process is idle. Raise a limit only on purpose, and say why in the commit.
+#
+# First measured 2026-12-05 (4 tests of 5 runs, averages), on a machine saturated by other builds (100% CPU, which
+# is why the times vary so much from one test to the next and are limited loosely): ExeMB 98.9, FolderMB 613.2,
+# TrayMs 696-801 (one test 2626, a load spike), StartupMs 1092-1216 (one test 3227), SettleMs 2176-2240 (one test 5474),
+# CpuMs 1022-1078, WorkingSetMB 260.0-264.0, PrivateMB 231.7-235.8, PeakWorkingSetMB 263.7-267.0. The memory and the
+# CPU time hardly move from one run to the next (a few MB, a few percent); the times do with the machine's load.
+# Tighten the limits (to about 1.2 times the average) when the optimizations land and a test is made on a quiet machine.
+
+# The size of ShareX.exe, and of everything published with it.
+ExeMB=100
+FolderMB=620
+
+# The time limits follow the machine's speed (Performance-Tests.ps1): each is a sum of a flat cost (a number), a compute
+# part (n*cpu) and an I/O part (n*io). cpu is the time the test's calibration takes for its fixed CPU work over the
+# reference's below, io the mean of its memory's and its disk's (tools/performance-tests/Calibration.cs); both are about 1
+# on the reference machine in its usual state, where a limit is the sum of its terms. The split of each limit is an
+# estimate from what the measure waits on, until a run in a slower clock state measures it.
+# The reference machine: this one on 2026-12-05, busy (Intel, 20 logical processors, Windows 11), its calibration in 4
+# tests: CPU 434.6-453.0 ms, memory 140.2-155.7, disk 13.3-16.3.
+CalibrationCpuMs=450
+CalibrationMemoryMs=147
+CalibrationDiskMs=14
+
+# From the process' start to the tray icon added (Shell_NotifyIcon), and to the main window's first frame rendered and
+# presented (the window is cloaked: shown and drawn, never on the screen).
+TrayMs=600*cpu + 150*io + 250
+StartupMs=900*cpu + 250*io + 350
+
+# The CPU time used (user and kernel) from the start until the process is idle.
+CpuMs=1000*cpu + 100*io + 200
+
+# The memory in use once the process is idle: working set, private bytes, and the peak working set so far.
+WorkingSetMB=275
+PrivateMB=245
+PeakWorkingSetMB=280
