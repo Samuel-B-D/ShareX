@@ -13,6 +13,10 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+
+  <!-- Developer tools: Debug builds only. Program.cs calls WithDeveloperTools() under the same DEBUG symbol. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' or '$(Configuration)' == 'MicrosoftStoreDebug'">
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
   </ItemGroup>
 

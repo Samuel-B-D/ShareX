@@ -7,11 +7,6 @@
     <Description>Screen capture, file sharing and productivity tool</Description>
     <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
     <CETCompat>false</CETCompat>
-    <!--
-      Precompile assemblies when publishing so code does not have to be JIT compiled on first use.
-      Without it, the first region capture and other first-time actions are noticeably slower than later ones.
-    -->
-    <PublishReadyToRun>true</PublishReadyToRun>
 
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 
@@ -19,31 +14,74 @@
     <SelfContained>true</SelfContained>
     <PublishAot>true</PublishAot>
     <PublishTrimmed>true</PublishTrimmed>
+    <!--
+      Speed, not Size. Size makes ShareX.exe 26% smaller (95.6 MB against 72.5 MB) but the app uses 22 MB more working set
+      and 17 MB more private memory 20 s after start (263 MB against 241 MB), and the managed code on the capture path
+      (region capture overlay, screenshot read back, image effects) is the slower, less inlined code. The overlay
+      appears within 15-30 ms of the hotkey; that is worth more than the disk space.
+    -->
     <IlcOptimizationPreference>Speed</IlcOptimizationPreference>
     <OptimizationPreference>Speed</OptimizationPreference>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
 
-    <AndroidEnableProfiledAot>true</AndroidEnableProfiledAot>
-    <UseFastDeployment>false</UseFastDeployment>
-    <RunAOTCompilation>true</RunAOTCompilation>
     <!-- ShareX ships translations and switches CultureInfo at runtime; invariant mode makes GetCultureInfo("fr-FR") throw. -->
     <InvariantGlobalization>false</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
     <TrimMode>link</TrimMode>
+
+    <!-- Fold methods with identical machine code into one: smaller image, no measurable runtime cost. -->
+    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!--
+      Only the satellite assemblies of NuGet packages are filtered by this; ShareX's own translations
+      (fr\ShareX.*.resources.dll and so on) are still published, verified with a publish.
+    -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!--
+      Stack traces are kept (no IlcGenerateStackTraceData=false, no StackTraceSupport=false, no UseSystemResourceKeys):
+      DebugHelper and Logger write Exception.ToString() to the debug log, the error window shows it and users paste it
+      into bug reports; without them a trace is only addresses and exception messages are resource keys.
+      Turning the first two off saves 1.5 MB of 97 MB (1.5%), not worth losing the method names.
+    -->
+
+    <!--
+      Runtime features ShareX does not use; each one switched off lets the trimmer drop the code behind it.
+      (ShareX has no PropertyChanging, NullabilityInfoContext, BinaryFormatter, UTF-7, Meter or ActivitySource use,
+      and all JSON goes through source generated contexts.)
+    -->
+    <DebuggerSupport>false</DebuggerSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <EnableUnsafeUTF7Encoding>false</EnableUnsafeUTF7Encoding>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <NullabilityInfoContextSupport>false</NullabilityInfoContextSupport>
+    <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+    <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- CommunityToolkit.Mvvm: INotifyPropertyChanging is not used, so its code is trimmed. -->
+    <MvvmToolkitEnableINotifyPropertyChangingSupport>false</MvvmToolkitEnableINotifyPropertyChangingSupport>
+
+    <!--
+      Low memory: workstation GC without the background GC thread. ShareX sits in the tray for days, so it also gives
+      memory back after a capture's large bitmaps (System.GC.ConserveMemory, RetainVM below). Measured at idle 20 s after
+      start these settings are neutral (209 MB private without, 211 MB with); they matter after the bitmaps are freed.
+      No TieredPGO setting: it only tunes the JIT, and a NativeAOT app has none.
+      No ThreadPoolMaxThreads cap: nothing here needs one, a cap could only stall blocking uploads, and idle pool threads cost nothing.
+    -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
-  <!--
-    Precompile only ShareX assemblies, which CI signs after publishing.
-    Recompiling third party assemblies would replace their files and strip the publishers' signatures.
-  -->
-  <Target Name="ExcludeThirdPartyAssembliesFromReadyToRun"
-          BeforeTargets="_PrepareForReadyToRunCompilation"
-          DependsOnTargets="_ComputeAssembliesToPostprocessOnPublish">
-    <ItemGroup>
-      <_ThirdPartyReadyToRunAssembly Include="@(ResolvedFileToPublish)"
-                                     Condition="'%(ResolvedFileToPublish.PostprocessAssembly)' == 'true' and !$([System.String]::Copy('%(ResolvedFileToPublish.Filename)').StartsWith('ShareX', StringComparison.OrdinalIgnoreCase))" />
-      <PublishReadyToRunExclude Include="@(_ThirdPartyReadyToRunAssembly->'%(Filename)%(Extension)')" />
-    </ItemGroup>
-  </Target>
+  <!-- No debug information in a Release build: it is what makes the native ShareX.pdb 298 MB, and nobody debugs the shipped exe from it. -->
+  <PropertyGroup Condition="'$(Configuration)' != 'Debug' and '$(Configuration)' != 'MicrosoftStoreDebug'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <!-- dotnet publish -p:ShareXSizeReport=true writes ShareX.map.xml and ShareX.mstat under obj: what the AOT image kept. -->
+  <PropertyGroup Condition="'$(ShareXSizeReport)' == 'true'">
+    <IlcGenerateMapFile>true</IlcGenerateMapFile>
+    <IlcGenerateMstatFile>true</IlcGenerateMstatFile>
+  </PropertyGroup>
   <ItemGroup>
     <!--
       Keep every type and member of the ShareX assemblies when trimming.
@@ -112,5 +150,13 @@
   </ItemGroup>
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
   </ItemGroup>
+  <!-- The native packages (SkiaSharp, HarfBuzzSharp, DirectML) ship .pdb files, 400 MB of them; they are not needed to run. -->
+  <Target Name="DropSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>
