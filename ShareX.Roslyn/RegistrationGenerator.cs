@@ -109,7 +109,7 @@ namespace ShareX.Roslyn
                         .OrderBy(name => name, System.StringComparer.Ordinal)
                         .ToImmutableArray();
 
-                    return new RegistrationModel(compilation.AssemblyName ?? "Assembly", names, contexts, references);
+                    return new RegistrationModel(compilation.AssemblyName ?? "Assembly", names, contexts, references, MetadataGenerator.IsEnabled(compilation));
                 });
 
             context.RegisterSourceOutput(model, static (spc, input) =>
@@ -234,17 +234,19 @@ namespace ShareX.Roslyn
             public ImmutableArray<string> Enums { get; }
             public ImmutableArray<string> Contexts { get; }
             public ImmutableArray<string> References { get; }
+            public bool HasMetadata { get; }
 
-            public RegistrationModel(string assemblyName, ImmutableArray<string> enums, ImmutableArray<string> contexts, ImmutableArray<string> references)
+            public RegistrationModel(string assemblyName, ImmutableArray<string> enums, ImmutableArray<string> contexts, ImmutableArray<string> references, bool hasMetadata)
             {
                 AssemblyName = assemblyName;
                 Enums = enums;
                 Contexts = contexts;
                 References = references;
+                HasMetadata = hasMetadata;
             }
 
             public bool Equals(RegistrationModel? other) => other != null && AssemblyName == other.AssemblyName &&
-                Enums.SequenceEqual(other.Enums) && Contexts.SequenceEqual(other.Contexts) && References.SequenceEqual(other.References);
+                HasMetadata == other.HasMetadata && Enums.SequenceEqual(other.Enums) && Contexts.SequenceEqual(other.Contexts) && References.SequenceEqual(other.References);
 
             public override bool Equals(object? obj) => Equals(obj as RegistrationModel);
 
@@ -293,6 +295,11 @@ namespace ShareX.Roslyn
             foreach (string reference in model.References)
             {
                 sb.AppendLine($"            {reference}.Register();");
+            }
+
+            if (model.HasMetadata)
+            {
+                sb.AppendLine($"            global::{GeneratedNamespace}.{MetadataGenerator.GetMetadataClassName(model.AssemblyName)}.Register();");
             }
 
             foreach (string context in model.Contexts)
