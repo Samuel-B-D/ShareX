@@ -553,8 +553,13 @@ public sealed class CustomUploaderSettingsViewModel : CustomUploaderNotifyObject
                 x.RequestURL.Contains(query, StringComparison.CurrentCultureIgnoreCase));
         }
 
-        FilteredUploaders.Clear();
-        foreach (CustomUploaderEditorItem editor in matches) FilteredUploaders.Add(editor);
+        // Rebuilding an unchanged list while the user types drops the selection and the focus of the edited field.
+        List<CustomUploaderEditorItem> matchList = matches.ToList();
+        if (!FilteredUploaders.SequenceEqual(matchList))
+        {
+            FilteredUploaders.Clear();
+            foreach (CustomUploaderEditorItem editor in matchList) FilteredUploaders.Add(editor);
+        }
 
         if (updateSelection && (SelectedUploader == null || !FilteredUploaders.Contains(SelectedUploader)))
         {
