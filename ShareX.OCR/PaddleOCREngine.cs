@@ -25,6 +25,7 @@
 
 using Microsoft.ML.OnnxRuntime;
 using SkiaSharp;
+using System.Runtime.InteropServices;
 
 namespace ShareX.OCR;
 
@@ -72,8 +73,16 @@ public sealed class PaddleOCREngine : IDisposable
         }
     }
 
+    // ONNX Runtime does not ship a 32-bit (x86) native library, so OCR needs the x64 or ARM64 build of ShareX.
+    public static bool IsSupported => RuntimeInformation.ProcessArchitecture != Architecture.X86;
+
     public PaddleOCREngine(string modelsFolder)
     {
+        if (!IsSupported)
+        {
+            throw new PlatformNotSupportedException("Text recognition (OCR) is not available in the 32-bit (x86) build of ShareX. Use the 64-bit build.");
+        }
+
         using SessionOptions sessionOptions = new()
         {
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL

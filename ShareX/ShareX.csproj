@@ -104,6 +104,13 @@
     <TrimmerRootAssembly Include="ShareX.Tools" />
     <TrimmerRootAssembly Include="ShareX.UploadersLib" />
   </ItemGroup>
+  <!--
+    4 GB of address space instead of 2 for the 32-bit (x86) build on 64-bit Windows, for large captures
+    (several 4K monitors, scrolling capture, GIF recording). The 64-bit builds are always large address aware.
+  -->
+  <ItemGroup Condition="'$(PlatformTarget)' == 'x86'">
+    <LinkerArg Include="/LARGEADDRESSAWARE" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="SkiaSharp" />

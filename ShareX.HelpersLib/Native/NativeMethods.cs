@@ -541,8 +541,8 @@ namespace ShareX.HelpersLib
 
         #region Other dll
 
-        [DllImport("msvcrt.dll")]
-        public static extern int memcmp(IntPtr b1, IntPtr b2, long count);
+        [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int memcmp(IntPtr b1, IntPtr b2, nuint count);
 
         /// <summary>
         /// Copy a block of memory.
@@ -554,7 +554,7 @@ namespace ShareX.HelpersLib
         ///
         /// <returns>Return's the value of <b>dst</b> - pointer to destination.</returns>
         [DllImport("ntdll.dll", CallingConvention = CallingConvention.Cdecl)]
-        public static extern int memcpy(int dst, int src, int count);
+        public static extern IntPtr memcpy(IntPtr dst, IntPtr src, nuint count);
 
         /// <summary>
         /// Initialize the AVIFile library.

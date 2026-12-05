@@ -12,7 +12,8 @@
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The models are copied next to the application, where PaddleOCREngine.DefaultModelsFolder looks for them. -->
-    <None Include="Models\**\*.onnx;Models\**\*.yml" CopyToOutputDirectory="PreserveNewest" Link="Models\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The models are copied next to the application, where PaddleOCREngine.DefaultModelsFolder looks for them.
+         Not in the 32-bit (x86) build: ONNX Runtime has no x86 native library, so the models could not be used. -->
+    <None Include="Models\**\*.onnx;Models\**\*.yml" Condition="'$(PlatformTarget)' != 'x86'" CopyToOutputDirectory="PreserveNewest" Link="Models\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
