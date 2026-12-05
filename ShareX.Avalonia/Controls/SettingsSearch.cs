@@ -27,9 +27,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using System.Collections;
-using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 namespace ShareX.AvaloniaUI.Controls;
 
@@ -48,8 +45,6 @@ public sealed class SettingsSearch : AvaloniaObject
         AvaloniaProperty.RegisterAttached<SettingsSearch, Control, bool>("IsAvailabilityContainer");
 
     private static readonly string[] SearchablePropertyNames = ["Text", "Content", "Header", "Watermark"];
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> SearchableProperties = new();
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> SearchableItemProperties = new();
 
     private SettingsSearch()
     {
@@ -170,51 +165,15 @@ public sealed class SettingsSearch : AvaloniaObject
                 continue;
             }
 
-            // Text, Content, Header and Watermark are Avalonia properties on the framework controls. Reading them
-            // through the property system avoids CLR reflection on trimmed Avalonia assemblies.
+            // Text, Content, Header and Watermark are Avalonia properties on the framework controls and on the ShareX controls
+            // that have them. Reading them through the property system needs no CLR reflection, which the trimmer cannot follow.
             AvaloniaProperty? avaloniaProperty = AvaloniaPropertyRegistry.Instance.FindRegistered(control, name);
 
-            if (avaloniaProperty != null)
+            if (avaloniaProperty != null && control.GetValue(avaloniaProperty) is string text && !string.IsNullOrWhiteSpace(text))
             {
-                if (control.GetValue(avaloniaProperty) is string text && !string.IsNullOrWhiteSpace(text))
-                {
-                    values.Add(text);
-                }
-
-                continue;
-            }
-
-            PropertyInfo? property = GetSearchableClrProperty(control.GetType(), name);
-
-            if (property == null)
-            {
-                continue;
-            }
-
-            try
-            {
-                if (property.GetValue(control) is string text && !string.IsNullOrWhiteSpace(text))
-                {
-                    values.Add(text);
-                }
-            }
-            catch (TargetInvocationException)
-            {
-                // A custom control property should not be able to break settings search.
+                values.Add(text);
             }
         }
-    }
-
-    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Fallback for plain CLR properties on ShareX controls, whose assemblies are rooted with TrimmerRootAssembly.")]
-    private static PropertyInfo? GetSearchableClrProperty(Type type, string name)
-    {
-        PropertyInfo[] properties = SearchableProperties.GetOrAdd(type, static type => SearchablePropertyNames
-            .Select(name => type.GetProperty(name, BindingFlags.Instance | BindingFlags.Public))
-            .Where(property => property is { CanRead: true } && property.GetIndexParameters().Length == 0)
-            .Cast<PropertyInfo>()
-            .ToArray());
-
-        return properties.FirstOrDefault(property => property.Name == name);
     }
 
     private static string GetItemsSourceSearchText(Control root)
@@ -255,7 +214,6 @@ public sealed class SettingsSearch : AvaloniaObject
         }
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Items sources hold ShareX view models and options, whose assemblies are rooted with TrimmerRootAssembly.")]
     private static void AddSearchableItemText(object? value, List<string> values, int depth)
     {
         if (value == null || depth > 4)
@@ -283,22 +241,23 @@ public sealed class SettingsSearch : AvaloniaObject
             return;
         }
 
-        PropertyInfo[] properties = SearchableItemProperties.GetOrAdd(value.GetType(), static type => type
-            .GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(property => property.CanRead && property.GetIndexParameters().Length == 0 &&
-                (property.PropertyType == typeof(string) || typeof(IEnumerable).IsAssignableFrom(property.PropertyType)))
-            .ToArray());
+        // The items of the settings pages are options (records such as EnumOption and ChoiceOption) that show their title in
+        // ToString(). The string properties used to be found with PropertyInfo, which the trimmer cannot follow, so items that
+        // keep the default ToString() (the type name) are not searched.
+        string? itemText = null;
 
-        foreach (PropertyInfo property in properties)
+        try
         {
-            try
-            {
-                AddSearchableItemText(property.GetValue(value), values, depth + 1);
-            }
-            catch (TargetInvocationException)
-            {
-                // A custom item property should not be able to break settings search.
-            }
+            itemText = value.ToString();
+        }
+        catch (Exception)
+        {
+            // A custom item should not be able to break settings search.
+        }
+
+        if (!string.IsNullOrWhiteSpace(itemText) && itemText != value.GetType().ToString())
+        {
+            values.Add(itemText);
         }
     }
 

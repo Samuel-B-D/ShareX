@@ -28,6 +28,7 @@ using ShareX.AvaloniaUI.Windows;
 using ShareX.HelpersLib;
 using ShareX.ImageEditor.Integration;
 using ShareX.ImageEffectsLib;
+using ShareX.Metadata;
 using ShareX.ScreenCaptureLib;
 using ShareX.Tools;
 using ShareX.UploadersLib;
@@ -510,6 +511,7 @@ namespace ShareX
     }
 
     [GenerateDeepCopy]
+    [GenerateMetadata]
     public partial class TaskSettingsAdvanced
     {
         [Category("General"), DefaultValue(false), Description("Allow after capture tasks for image files by loading them as bitmap when files are handled during file upload, clipboard file upload, drag && drop file upload, watch folder and other image file tasks.")]

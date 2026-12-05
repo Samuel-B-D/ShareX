@@ -27,6 +27,7 @@ using ShareX.AvaloniaUI.Integration;
 using ShareX.AvaloniaUI.Theming;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
+using ShareX.Metadata;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -34,6 +35,7 @@ using System.Drawing;
 
 namespace ShareX
 {
+    [GenerateMetadata]
     public class ApplicationConfig : SettingsBase<ApplicationConfig>
     {
         public TaskSettings DefaultTaskSettings = new TaskSettings();

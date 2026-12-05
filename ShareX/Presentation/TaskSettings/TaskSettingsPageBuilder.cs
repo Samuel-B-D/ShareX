@@ -37,6 +37,7 @@ using ShareX.HelpersLib;
 using ShareX.Icons;
 using ShareX.ImageEditor.Integration;
 using ShareX.Localization;
+using ShareX.Metadata;
 using ShareX.ScreenCaptureLib;
 using ShareX.ScreenRecordingLib;
 using ShareX.Tools;
@@ -1134,20 +1135,20 @@ internal sealed class TaskSettingsPageBuilder
             controls.Add(OverrideCard(_advancedOverride, Strings.TaskSettingsWindow_OverrideAdvancedSettings));
         }
 
-        IEnumerable<IGrouping<string, PropertyInfo>> categories = typeof(TaskSettingsAdvanced)
-            .GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(x => x.CanRead && x.CanWrite && x.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false)
-            .GroupBy(x => x.GetCustomAttribute<CategoryAttribute>()?.Category ?? "General");
+        IEnumerable<IGrouping<string, MemberMetadata>> categories = TypeMetadataRegistry.Get<TaskSettingsAdvanced>()
+            .Properties
+            .Where(x => x.CanWrite && x.IsBrowsable)
+            .GroupBy(x => x.GetAttribute<CategoryAttribute>()?.Category ?? "General");
 
-        foreach (IGrouping<string, PropertyInfo> category in categories)
+        foreach (IGrouping<string, MemberMetadata> category in categories)
         {
             List<Control> settings = [];
-            foreach (PropertyInfo property in category)
+            foreach (MemberMetadata property in category)
             {
                 Control editor = AdvancedEditor(property);
                 string title = GetAdvancedSettingTitle(property);
 
-                Control row = property.PropertyType == typeof(bool)
+                Control row = property.MemberType == typeof(bool)
                     ? editor
                     : Row(title + ":", editor);
                 settings.Add(row);
@@ -1159,20 +1160,20 @@ internal sealed class TaskSettingsPageBuilder
         return Page("advanced", Strings.TaskSettingsWindow_Advanced, AppIcons.Sliders, controls.ToArray());
     }
 
-    private Control AdvancedEditor(PropertyInfo property)
+    private Control AdvancedEditor(MemberMetadata property)
     {
-        if (property.PropertyType == typeof(bool))
+        if (property.MemberType == typeof(bool))
         {
             string title = GetAdvancedSettingTitle(property);
             return Check(title, () => (bool)property.GetValue(_settings.AdvancedSettings)!, value => property.SetValue(_settings.AdvancedSettings, value));
         }
 
-        if (property.PropertyType == typeof(int))
+        if (property.MemberType == typeof(int))
         {
             return Number(() => (int)property.GetValue(_settings.AdvancedSettings)!, value => property.SetValue(_settings.AdvancedSettings, (int)value), int.MinValue, int.MaxValue);
         }
 
-        if (property.PropertyType == typeof(string))
+        if (property.MemberType == typeof(string))
         {
             BoundValue<string> value = new(
                 (string?)property.GetValue(_settings.AdvancedSettings) ?? string.Empty,
@@ -1195,7 +1196,7 @@ internal sealed class TaskSettingsPageBuilder
             return text;
         }
 
-        if (property.PropertyType == typeof(List<string>))
+        if (property.MemberType == typeof(List<string>))
         {
             return Text(
                 () => string.Join(", ", (List<string>?)property.GetValue(_settings.AdvancedSettings) ?? []),
@@ -1216,7 +1217,7 @@ internal sealed class TaskSettingsPageBuilder
         _ => category
     };
 
-    private static string GetAdvancedSettingTitle(PropertyInfo property) => property.Name switch
+    private static string GetAdvancedSettingTitle(MemberMetadata property) => property.Name switch
     {
         nameof(TaskSettingsAdvanced.ProcessImagesDuringFileUpload) => Strings.TaskSettingsWindow_ProcessImagesDuringFileUpload,
         nameof(TaskSettingsAdvanced.ProcessImagesDuringClipboardUpload) => Strings.TaskSettingsWindow_ProcessImagesDuringClipboardUpload,
@@ -1240,7 +1241,7 @@ internal sealed class TaskSettingsPageBuilder
         nameof(TaskSettingsAdvanced.AutoCloseAfterUploadForm) => Strings.TaskSettingsWindow_AutoCloseAfterUploadForm,
         nameof(TaskSettingsAdvanced.NamePatternMaxLength) => Strings.TaskSettingsWindow_NamePatternMaxLength,
         nameof(TaskSettingsAdvanced.NamePatternMaxTitleLength) => Strings.TaskSettingsWindow_NamePatternMaxTitleLength,
-        _ => property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? SplitPascalCase(property.Name)
+        _ => property.GetAttribute<DisplayNameAttribute>()?.DisplayName ?? SplitPascalCase(property.Name)
     };
 
     private BoundValue<bool> OverrideValue(Func<bool> getter, Action<bool> setter) =>
