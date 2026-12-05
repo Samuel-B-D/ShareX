@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -23,32 +23,16 @@
 
 #endregion License Information (GPL v3)
 
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+using Avalonia.Styling;
+using Avalonia.Markup.Xaml;
 
-namespace ShareX.HelpersLib
+namespace ShareX.ImageEditor.Presentation.Theming;
+
+// Compiled XAML loaded through the generated populate method, so creating it from code is trimming and NativeAOT safe.
+public partial class EditorStyles : Styles
 {
-    public class DPAPIEncryptedStringPropertyResolver : WritablePropertiesOnlyResolver
+    public EditorStyles()
     {
-        protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
-        {
-            IList<JsonProperty> props = base.CreateProperties(type, memberSerialization);
-
-            foreach (JsonProperty prop in props.Where(p => p.PropertyType == typeof(string)))
-            {
-                PropertyInfo pi = type.GetProperty(prop.UnderlyingName);
-
-                if (pi != null && pi.GetCustomAttribute(typeof(JsonEncryptAttribute), true) != null)
-                {
-                    prop.ValueProvider = new DPAPIEncryptedStringValueProvider(pi);
-                }
-            }
-
-            return props;
-        }
+        AvaloniaXamlLoader.Load(this);
     }
 }

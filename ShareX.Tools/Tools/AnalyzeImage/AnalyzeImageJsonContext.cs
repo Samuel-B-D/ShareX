@@ -23,15 +23,19 @@
 
 #endregion License Information (GPL v3)
 
-using ShareX.HelpersLib;
+using System.Text.Json.Serialization;
 
-namespace ShareX.ImageEffectsLib
+namespace ShareX.Tools
 {
-    public class ImageEffectsSerializationBinder : KnownTypesSerializationBinder
+    /// <summary>
+    /// Source generated System.Text.Json metadata for the AI provider requests and responses.
+    /// Reflection-based System.Text.Json serialization is disabled by default under trimming and NativeAOT.
+    /// </summary>
+    [JsonSerializable(typeof(ChatGPTRequest))]
+    [JsonSerializable(typeof(ChatGPTResponse))]
+    [JsonSerializable(typeof(ChatGPTLegacyRequest))]
+    [JsonSerializable(typeof(ChatGPTLegacyResponse))]
+    internal sealed partial class AnalyzeImageJsonContext : JsonSerializerContext
     {
-        public ImageEffectsSerializationBinder()
-        {
-            KnownTypes = Helpers.FindSubclassesOf<ImageEffect>();
-        }
     }
 }

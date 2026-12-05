@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="using:ShareX.Icons"
         xmlns:controls="using:ShareX.AvaloniaUI.Controls"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:local="using:ShareX"
         xmlns:res="using:ShareX.Localization"
         x:Class="ShareX.DisplayDiagnosticsWindow"
@@ -127,12 +128,9 @@
                       Grid.Row="3"
                       ColumnDefinitions="Auto,*"
                       ColumnSpacing="7"
-                      Opacity="0">
-                    <Grid.Transitions>
-                        <Transitions>
-                            <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
-                        </Transitions>
-                    </Grid.Transitions>
+                      Opacity="0"
+                      motion:FrameTransitions.Targets="Opacity"
+                      motion:FrameTransitions.Duration="0:0:0.15">
                     <controls:IconPresenter Icon="{x:Static icons:AppIcons.CircleCheck}"
                                             VerticalAlignment="Center"
                                             Foreground="{DynamicResource ShareX.Brush.Status.Success}"/>

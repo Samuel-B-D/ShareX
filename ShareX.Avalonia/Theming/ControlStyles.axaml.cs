@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -23,20 +23,16 @@
 
 #endregion License Information (GPL v3)
 
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Avalonia.Styling;
+using Avalonia.Markup.Xaml;
 
-namespace ShareX.HelpersLib
+namespace ShareX.AvaloniaUI.Theming;
+
+// Compiled XAML loaded through the generated populate method, so creating it from code is trimming and NativeAOT safe.
+public partial class ControlStyles : Styles
 {
-    public class WritablePropertiesOnlyResolver : DefaultContractResolver
+    public ControlStyles()
     {
-        protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
-        {
-            IList<JsonProperty> props = base.CreateProperties(type, memberSerialization);
-            return props.Where(p => p.Writable).ToList();
-        }
+        AvaloniaXamlLoader.Load(this);
     }
 }

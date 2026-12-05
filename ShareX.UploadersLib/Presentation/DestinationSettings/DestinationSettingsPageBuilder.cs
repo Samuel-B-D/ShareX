@@ -40,6 +40,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -775,11 +776,12 @@ internal sealed class DestinationSettingsPageBuilder
         DestinationValue<int> value = new(selectedIndex, index => member.SetValue(owner, index));
         editor = new ComboBox { ItemsSource = displayedItems, DataContext = value };
         editor.Classes.Add("form-control");
-        editor.Bind(SelectingItemsControl.SelectedIndexProperty, new Binding(nameof(DestinationValue<int>.Value))
-        { Source = value, Mode = BindingMode.TwoWay });
+        editor.Bind(SelectingItemsControl.SelectedIndexProperty,
+            CompiledBinding.Create((DestinationValue<int> x) => x.Value, source: value, mode: BindingMode.TwoWay));
         return true;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2062", Justification = "List items are ShareX uploader settings types, whose assemblies are rooted with TrimmerRootAssembly.")]
     private Control BuildListEditor(IList list, DestinationMember member, object owner, Action? listChanged = null)
     {
         Type itemType = member.ValueType.IsGenericType ? member.ValueType.GetGenericArguments()[0] : typeof(object);
@@ -884,6 +886,8 @@ internal sealed class DestinationSettingsPageBuilder
         return items;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Cloned objects are ShareX uploader settings types, whose assemblies are rooted with TrimmerRootAssembly.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Cloned objects are ShareX uploader settings types, whose assemblies are rooted with TrimmerRootAssembly.")]
     private static object? CloneObject(object source)
     {
         MethodInfo? clone = source.GetType().GetMethod("Clone", BindingFlags.Instance | BindingFlags.Public, Type.EmptyTypes);
@@ -898,6 +902,7 @@ internal sealed class DestinationSettingsPageBuilder
         return result;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Edited objects are ShareX uploader settings types, whose assemblies are rooted with TrimmerRootAssembly.")]
     private static IEnumerable<DestinationMember> GetEditableMembers(Type type)
     {
         IEnumerable<DestinationMember> properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
@@ -1056,7 +1061,8 @@ internal sealed class DestinationSettingsPageBuilder
     {
         DestinationValue<bool> value = new(getter(), setter);
         CheckBox check = new() { Content = text, DataContext = value }; check.Classes.Add("setting");
-        check.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(DestinationValue<bool>.Value)) { Source = value, Mode = BindingMode.TwoWay });
+        check.Bind(ToggleButton.IsCheckedProperty,
+            CompiledBinding.Create((DestinationValue<bool> x) => x.Value, source: value, mode: BindingMode.TwoWay));
         return check;
     }
 
@@ -1064,8 +1070,9 @@ internal sealed class DestinationSettingsPageBuilder
     {
         DestinationValue<string> value = new(getter(), setter);
         TextBox text = new() { DataContext = value }; text.Classes.Add("form-control");
-        text.Bind(TextBox.TextProperty, new Binding(nameof(DestinationValue<string>.Value))
-        { Source = value, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
+        text.Bind(TextBox.TextProperty,
+            CompiledBinding.Create((DestinationValue<string> x) => x.Value, source: value, mode: BindingMode.TwoWay,
+                updateSourceTrigger: UpdateSourceTrigger.PropertyChanged));
         return text;
     }
 
@@ -1082,20 +1089,21 @@ internal sealed class DestinationSettingsPageBuilder
             type == typeof(long) ? long.MaxValue : type == typeof(ulong) ? ulong.MaxValue : 1_000_000_000;
         NumericUpDown number = new() { DataContext = value, Minimum = min, Maximum = max };
         number.Classes.Add("form-control");
-        number.Bind(NumericUpDown.ValueProperty, new Binding(nameof(DestinationValue<decimal?>.Value)) { Source = value, Mode = BindingMode.TwoWay });
+        number.Bind(NumericUpDown.ValueProperty,
+            CompiledBinding.Create((DestinationValue<decimal?> x) => x.Value, source: value, mode: BindingMode.TwoWay));
         return number;
     }
 
     private static ComboBox EnumCombo(Type enumType, object? current, Action<object> setter)
     {
-        DestinationChoice[] choices = Enum.GetValues(enumType).Cast<Enum>()
+        DestinationChoice[] choices = Helpers.GetEnumValues(enumType)
             .Select(value => new DestinationChoice(value,
                 value.GetLocalizedDescription(Localization.Strings.ResourceManager))).ToArray();
         DestinationChoice selected = choices.FirstOrDefault(x => Equals(x.Value, current)) ?? choices[0];
         DestinationValue<DestinationChoice> binding = new(selected, value => setter(value.Value));
         ComboBox combo = new() { ItemsSource = choices, DataContext = binding }; combo.Classes.Add("form-control");
-        combo.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(DestinationValue<DestinationChoice>.Value))
-        { Source = binding, Mode = BindingMode.TwoWay });
+        combo.Bind(SelectingItemsControl.SelectedItemProperty,
+            CompiledBinding.Create((DestinationValue<DestinationChoice> x) => x.Value, source: binding, mode: BindingMode.TwoWay));
         return combo;
     }
 

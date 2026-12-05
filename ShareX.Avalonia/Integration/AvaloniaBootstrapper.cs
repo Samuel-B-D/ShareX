@@ -26,7 +26,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 
 namespace ShareX.AvaloniaUI.Integration;
@@ -37,23 +36,10 @@ public sealed class ShareXAvaloniaApplication : Application
 {
     public override void Initialize()
     {
-        Uri baseUri = new Uri("avares://ShareX.Avalonia/");
-        Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
-        {
-            Source = new Uri("avares://ShareX.Avalonia/Theming/ShareXTheme.axaml")
-        });
-        Styles.Add(new StyleInclude(baseUri)
-        {
-            Source = new Uri("avares://ShareX.Avalonia/Theming/Controls/Controls.axaml")
-        });
-        Styles.Add(new StyleInclude(baseUri)
-        {
-            Source = new Uri("avares://ShareX.Avalonia/Theming/ControlStyles.axaml")
-        });
-        Styles.Add(new StyleInclude(baseUri)
-        {
-            Source = new Uri("avares://ShareX.Avalonia/Theming/ToolStyles.axaml")
-        });
+        Resources.MergedDictionaries.Add(new ShareXThemeResources());
+        Styles.Add(new ControlThemes());
+        Styles.Add(new ControlStyles());
+        Styles.Add(new ToolStyles());
 
         MenuItem.SubmenuOpenedEvent.AddClassHandler<MenuItem>((item, _) => item.Resources["FlyoutThemeMaxWidth"] = double.PositiveInfinity);
     }

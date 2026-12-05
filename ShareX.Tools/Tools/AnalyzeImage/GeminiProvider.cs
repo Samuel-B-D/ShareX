@@ -25,9 +25,10 @@
 
 #nullable disable
 
-using Newtonsoft.Json;
 using ShareX.HelpersLib;
+using ShareX.HelpersLib.Json;
 using System.Text;
+using System.Text.Json.Nodes;
 using Image = SkiaSharp.SKBitmap;
 
 namespace ShareX.Tools
@@ -59,22 +60,21 @@ namespace ShareX.Tools
         {
             using (HttpClient client = new HttpClient())
             {
-                var payload = new
+                // Built with JsonObject instead of serializing anonymous types through reflection (trimming/NativeAOT safe).
+                JsonObject payload = new JsonObject
                 {
-                    contents = new[]
-                    {
-                        new
+                    ["contents"] = new JsonArray(
+                        new JsonObject
                         {
-                            parts = new object[]
-                            {
-                                new { text = prompt },
-                                new { inline_data = new { mime_type = "image/png", data = base64Image } }
-                            }
+                            ["parts"] = new JsonArray(
+                                new JsonObject { ["text"] = prompt },
+                                new JsonObject { ["inline_data"] = new JsonObject { ["mime_type"] = "image/png", ["data"] = base64Image } }
+                            )
                         }
-                    }
+                    )
                 };
 
-                string jsonPayload = JsonConvert.SerializeObject(payload);
+                string jsonPayload = payload.ToJsonString(ShareXJson.Default);
                 StringContent content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
                 string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
@@ -84,8 +84,9 @@ namespace ShareX.Tools
 
                 if (response.IsSuccessStatusCode)
                 {
-                    dynamic responseObject = JsonConvert.DeserializeObject(responseString);
-                    return responseObject.candidates[0].content.parts[0].text;
+                    // JsonNode instead of dynamic: the C# runtime binder is not supported under NativeAOT.
+                    JsonNode responseObject = ShareXJson.Parse(responseString);
+                    return JsonPath.ToText(responseObject["candidates"][0]["content"]["parts"][0]["text"]);
                 }
                 else
                 {

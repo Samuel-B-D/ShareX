@@ -46,6 +46,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -1376,11 +1377,10 @@ internal sealed class TaskSettingsPageBuilder
     {
         CheckBox checkBox = new() { Content = text, DataContext = value };
         checkBox.Classes.Add("setting");
-        checkBox.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(BoundValue<bool>.Value))
-        {
-            Source = value,
-            Mode = BindingMode.TwoWay
-        });
+        checkBox.Bind(ToggleButton.IsCheckedProperty, CompiledBinding.Create<BoundValue<bool>, bool>(
+            x => x.Value,
+            source: value,
+            mode: BindingMode.TwoWay));
         return checkBox;
     }
 
@@ -1390,12 +1390,11 @@ internal sealed class TaskSettingsPageBuilder
     {
         TextBox textBox = new() { DataContext = value };
         textBox.Classes.Add("form-control");
-        textBox.Bind(TextBox.TextProperty, new Binding(nameof(BoundValue<string>.Value))
-        {
-            Source = value,
-            Mode = BindingMode.TwoWay,
-            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-        });
+        textBox.Bind(TextBox.TextProperty, CompiledBinding.Create<BoundValue<string>, string>(
+            x => x.Value,
+            source: value,
+            mode: BindingMode.TwoWay,
+            updateSourceTrigger: UpdateSourceTrigger.PropertyChanged));
         return textBox;
     }
 
@@ -1430,7 +1429,7 @@ internal sealed class TaskSettingsPageBuilder
         return textBox;
     }
 
-    private TextBox CodeMenuText<T>(BoundValue<string> value, bool useCategories, params T[] ignoredEntries) where T : CodeMenuEntry
+    private TextBox CodeMenuText<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T>(BoundValue<string> value, bool useCategories, params T[] ignoredEntries) where T : CodeMenuEntry
     {
         TextBox textBox = Text(value);
         HashSet<T> ignored = ignoredEntries.ToHashSet();
@@ -1538,11 +1537,10 @@ internal sealed class TaskSettingsPageBuilder
             Increment = increment
         };
         number.Classes.Add("form-control");
-        number.Bind(NumericUpDown.ValueProperty, new Binding(nameof(BoundValue<decimal?>.Value))
-        {
-            Source = value,
-            Mode = BindingMode.TwoWay
-        });
+        number.Bind(NumericUpDown.ValueProperty, CompiledBinding.Create<BoundValue<decimal?>, decimal?>(
+            x => x.Value,
+            source: value,
+            mode: BindingMode.TwoWay));
         return number;
     }
 
@@ -1922,11 +1920,10 @@ internal sealed class TaskSettingsPageBuilder
             DataContext = binding
         };
         comboBox.Classes.Add("form-control");
-        comboBox.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(BoundValue<ChoiceOption<T>>.Value))
-        {
-            Source = binding,
-            Mode = BindingMode.TwoWay
-        });
+        comboBox.Bind(SelectingItemsControl.SelectedItemProperty, CompiledBinding.Create<BoundValue<ChoiceOption<T>>, ChoiceOption<T>>(
+            x => x.Value,
+            source: binding,
+            mode: BindingMode.TwoWay));
         return comboBox;
     }
 
@@ -2012,22 +2009,20 @@ internal sealed class TaskSettingsPageBuilder
 
     private static void BindEnabled(Control control, BoundValue<bool> value, bool invert = false)
     {
-        control.Bind(Control.IsEnabledProperty, new Binding(nameof(BoundValue<bool>.Value))
-        {
-            Source = value,
-            Converter = invert ? InverseBooleanConverter.Instance : null
-        });
+        control.Bind(Control.IsEnabledProperty, CompiledBinding.Create<BoundValue<bool>, bool>(
+            x => x.Value,
+            source: value,
+            converter: invert ? InverseBooleanConverter.Instance : null));
     }
 
     // Explains why a control is disabled. The tooltip only exists while the value that disables it is true.
     private static void BindDisabledTip(Control control, BoundValue<bool> disabledWhen, string tooltip)
     {
         ToolTip.SetShowOnDisabled(control, true);
-        control.Bind(ToolTip.TipProperty, new Binding(nameof(BoundValue<bool>.Value))
-        {
-            Source = disabledWhen,
-            Converter = new FuncValueConverter<bool, string?>(value => value ? tooltip : null)
-        });
+        control.Bind(ToolTip.TipProperty, CompiledBinding.Create<BoundValue<bool>, bool>(
+            x => x.Value,
+            source: disabledWhen,
+            converter: new FuncValueConverter<bool, string?>(value => value ? tooltip : null)));
     }
 
     private async Task<string?> PickFolderAsync(string title)

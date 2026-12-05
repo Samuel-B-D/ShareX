@@ -31,7 +31,7 @@ using System.Drawing;
 namespace ShareX.ImageEffectsLib
 {
     [Description("Border")]
-    public class DrawBorder : ImageEffect
+    public partial class DrawBorder : ImageEffect
     {
         [DefaultValue(BorderType.Outside)]
         public BorderType Type { get; set; }
@@ -54,7 +54,7 @@ namespace ShareX.ImageEffectsLib
         [DefaultValue(ImageDashStyle.Solid)]
         public ImageDashStyle DashStyle { get; set; }
 
-        [DefaultValue(typeof(Color), "Black")]
+        [DefaultColor("Black")]
         public Color Color { get; set; }
 
         [DefaultValue(false)]

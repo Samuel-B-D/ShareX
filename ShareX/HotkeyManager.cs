@@ -25,6 +25,7 @@
 
 using ShareX.HelpersLib;
 using ShareX.Localization;
+using ShareX.ScreenCaptureLib.Presentation.RegionCapture;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,24 +48,78 @@ namespace ShareX
 
         private IHotkeyHost hotkeyHost;
 
+        // Win hotkeys that Windows keeps for itself (RegisterHotKey fails, e.g. Win+Shift+S), run by the keyboard hook.
+        private readonly Dictionary<int, HotkeySettings> keyboardHookHotkeys = new Dictionary<int, HotkeySettings>();
+        private int lastKeyboardHookToken;
+
         public HotkeyManager(IHotkeyHost host)
         {
             hotkeyHost = host;
             hotkeyHost.HotkeyPress += OnHotkeyPressed;
             hotkeyHost.Closed += OnHostClosed;
+
+            // Escape must cancel a region capture whenever it is pressed after the hotkey, even while the UI thread is
+            // busy taking the screenshot. The guard sees the hotkey key press itself on its own thread; this mirrors the
+            // conditions under which OnHotkeyPressed runs the hotkey. It runs on the guard thread, so it must not touch the
+            // UI thread (CaptureHelpers.IsActiveWindowFullscreen does, through DesktopScreen).
+            RegionCaptureKeyboardGuard.Start(() => !IgnoreHotkeys &&
+                (!ApplicationState.Settings.DisableHotkeysOnFullscreen || !RegionCaptureKeyboardGuard.IsForegroundWindowFullscreen()));
+            RegionCaptureKeyboardGuard.HookHotkeyPressed += OnKeyboardHookHotkeyPressed;
+        }
+
+        private void OnKeyboardHookHotkeyPressed(int token)
+        {
+            keyboardHookHotkeys.TryGetValue(token, out HotkeySettings hotkeySetting);
+            HandleHotkeyPress(hotkeySetting);
+        }
+
+        private bool IsKeyboardHookHotkey(HotkeySettings hotkeySetting, out int token)
+        {
+            foreach (KeyValuePair<int, HotkeySettings> pair in keyboardHookHotkeys)
+            {
+                if (pair.Value == hotkeySetting)
+                {
+                    token = pair.Key;
+                    return true;
+                }
+            }
+
+            token = 0;
+            return false;
+        }
+
+        private void UpdateKeyboardHookHotkeys()
+        {
+            RegionCaptureKeyboardGuard.SetHookHotkeys(keyboardHookHotkeys
+                .Select(x => ((int)x.Value.HotkeyInfo.KeyCode, x.Value.HotkeyInfo.ModifiersEnum, x.Key)));
+        }
+
+        /// <summary>Tells the region capture keyboard guard which registered hotkeys open the region capture.</summary>
+        private void UpdateRegionCaptureKeyboardGuard()
+        {
+            RegionCaptureKeyboardGuard.SetArmingHotkeys(Hotkeys
+                .Where(x => x.HotkeyInfo.Status == HotkeyStatus.Registered && x.TaskSettings.Job == HotkeyType.RectangleRegion)
+                .Select(x => ((int)x.HotkeyInfo.KeyCode, x.HotkeyInfo.ModifiersEnum)));
         }
 
         private void OnHotkeyPressed(ushort id, InputKey key, Modifiers modifier)
         {
+            HandleHotkeyPress(Hotkeys.Find(x => x.HotkeyInfo.ID == id));
+        }
+
+        private void HandleHotkeyPress(HotkeySettings hotkeySetting)
+        {
             if (!IgnoreHotkeys && (!ApplicationState.Settings.DisableHotkeysOnFullscreen || !CaptureHelpers.IsActiveWindowFullscreen()))
             {
-                HotkeySettings hotkeySetting = Hotkeys.Find(x => x.HotkeyInfo.ID == id);
-
                 if (hotkeySetting != null)
                 {
                     OnHotkeyTrigger(hotkeySetting);
                 }
             }
+
+            // A region capture started by this hotkey has confirmed the Escape guard by now (synchronously, see
+            // CaptureBase.CaptureAsync); otherwise the arm made by the key press is dropped.
+            RegionCaptureKeyboardGuard.ReleaseUnconfirmed();
         }
 
         private void OnHostClosed(object sender, EventArgs e)
@@ -111,6 +166,15 @@ namespace ShareX
                     {
                         DebugHelper.WriteLine("Hotkey registered: " + hotkeySetting);
                     }
+                    else if (hotkeySetting.HotkeyInfo.Status == HotkeyStatus.Failed && hotkeySetting.HotkeyInfo.Win)
+                    {
+                        // A Win shortcut of Windows (Win+Shift+S...): the keyboard hook sees the key first and takes it.
+                        int token = ++lastKeyboardHookToken;
+                        keyboardHookHotkeys[token] = hotkeySetting;
+                        hotkeySetting.HotkeyInfo.Status = HotkeyStatus.Registered;
+                        UpdateKeyboardHookHotkeys();
+                        DebugHelper.WriteLine("Hotkey registered with the keyboard hook (Windows shortcut overridden): " + hotkeySetting);
+                    }
                     else if (hotkeySetting.HotkeyInfo.Status == HotkeyStatus.Failed)
                     {
                         DebugHelper.WriteLine("Hotkey register failed: " + hotkeySetting);
@@ -126,6 +190,8 @@ namespace ShareX
             {
                 Hotkeys.Add(hotkeySetting);
             }
+
+            UpdateRegionCaptureKeyboardGuard();
         }
 
         public void RegisterAllHotkeys()
@@ -146,7 +212,14 @@ namespace ShareX
 
         public void UnregisterHotkey(HotkeySettings hotkeySetting, bool removeFromList = true)
         {
-            if (hotkeySetting.HotkeyInfo.Status == HotkeyStatus.Registered)
+            if (IsKeyboardHookHotkey(hotkeySetting, out int token))
+            {
+                keyboardHookHotkeys.Remove(token);
+                UpdateKeyboardHookHotkeys();
+                hotkeySetting.HotkeyInfo.Status = HotkeyStatus.NotConfigured;
+                DebugHelper.WriteLine("Hotkey unregistered from the keyboard hook: " + hotkeySetting);
+            }
+            else if (hotkeySetting.HotkeyInfo.Status == HotkeyStatus.Registered)
             {
                 hotkeyHost.UnregisterHotkey(hotkeySetting.HotkeyInfo);
 
@@ -164,6 +237,8 @@ namespace ShareX
             {
                 Hotkeys.Remove(hotkeySetting);
             }
+
+            UpdateRegionCaptureKeyboardGuard();
         }
 
         public void UnregisterAllHotkeys(bool removeFromList = true, bool temporary = false)

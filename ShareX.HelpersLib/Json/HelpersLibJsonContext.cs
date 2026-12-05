@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -23,26 +23,24 @@
 
 #endregion License Information (GPL v3)
 
-using Newtonsoft.Json.Serialization;
-using System;
+#nullable enable
+
 using System.Collections.Generic;
-using System.Linq;
+using System.Text.Json.Serialization;
 
-namespace ShareX.HelpersLib
+namespace ShareX.HelpersLib.Json
 {
-    public class KnownTypesSerializationBinder : ISerializationBinder
+    /// <summary>Source generated System.Text.Json metadata for the types ShareX.HelpersLib serializes itself.</summary>
+    [JsonSourceGenerationOptions(IncludeFields = true)]
+    [JsonSerializable(typeof(GitHubUpdateChecker.GitHubRelease))]
+    [JsonSerializable(typeof(List<GitHubUpdateChecker.GitHubRelease>))]
+    [JsonSerializable(typeof(AppVeyorProject))]
+    [JsonSerializable(typeof(AppVeyorProjectArtifact[]))]
+    [JsonSerializable(typeof(Dictionary<string, string>))]
+    [JsonSerializable(typeof(List<string>))]
+    [JsonSerializable(typeof(string))]
+    internal sealed partial class HelpersLibJsonContext : JsonSerializerContext
     {
-        public IEnumerable<Type> KnownTypes { get; set; }
-
-        public void BindToName(Type serializedType, out string assemblyName, out string typeName)
-        {
-            assemblyName = null;
-            typeName = serializedType.Name;
-        }
-
-        public Type BindToType(string assemblyName, string typeName)
-        {
-            return KnownTypes.SingleOrDefault(t => t.Name == typeName);
-        }
+        // Registered with ShareXJson by the ShareX.Roslyn generated ShareXGeneratedRegistration class.
     }
 }

@@ -33,11 +33,14 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Rendering.Composition;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ShareX.AvaloniaUI.Input;
 using ShareX.AvaloniaUI.Theming;
 using ShareX.HelpersLib;
 using ShareX.ImageEditor.Core.Annotations;
+using ShareX.ImageEditor.Integration;
 using ShareX.ImageEditor.Presentation.Controls;
 using ShareX.ImageEditor.Presentation.ViewModels;
 using ShareX.ImageEditor.Presentation.Views;
@@ -45,7 +48,9 @@ using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AvaloniaCanvas = Avalonia.Controls.Canvas;
 using DrawingColor = System.Drawing.Color;
@@ -131,6 +136,14 @@ public partial class RegionCaptureWindow : Window
     private bool _closing;
     private Exception? _startupException;
     private double _appliedPixelScaling;
+    // Created ahead of time, shown cloaked (invisible and not hit-testable) until a capture is attached.
+    private bool _prewarmed;
+    private DrawingRectangle _prewarmBounds;
+    // When the capture was attached (Stopwatch timestamp), for the latency log.
+    private long _attachedAt;
+    private RegionCaptureOptions? _workspaceModelRegionCaptureOptions;
+    private ImageEditorOptions? _workspaceModelImageEditorOptions;
+    private string? _workspaceModelKey;
 
     public RegionCaptureWindow()
     {
@@ -144,6 +157,60 @@ public partial class RegionCaptureWindow : Window
         AddHandler(PointerMovedEvent, OnCaptureHostPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnCaptureHostPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, OnCaptureHostKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>
+    /// Escape consumed by RegionCaptureKeyboardGuard. During a capture every Escape arrives here instead of through
+    /// Avalonia's key routing, so it works whichever window or control has the keyboard. Same rules as a routed
+    /// Escape: before the capture accepts input it cancels; text editing and open popups get the key first; with an
+    /// annotation tool, an active interaction or selection is cancelled first; otherwise the capture is cancelled.
+    /// </summary>
+    internal void HandleGuardedEscape()
+    {
+        if (_closing)
+        {
+            return;
+        }
+
+        if (_keyboardInputEnabled)
+        {
+            IInputElement? focused = FocusManager?.GetFocusedElement();
+
+            if (focused is Interactive target && (focused is TextBox || (focused is Visual visual && TopLevel.GetTopLevel(visual) != this)))
+            {
+                // Text annotation editing, a text field or a popup: let it handle Escape like a real key press.
+                KeyEventArgs args = new KeyEventArgs
+                {
+                    RoutedEvent = KeyDownEvent,
+                    Source = target,
+                    Key = Key.Escape,
+                    KeyModifiers = KeyModifiers.None
+                };
+
+                target.RaiseEvent(args);
+
+                if (args.Handled)
+                {
+                    DebugHelper.WriteLine("Region capture: Escape handled by " + target.GetType().Name + ".");
+                    return;
+                }
+            }
+
+            if (!_regionToolActive && _editorWorkspace.CancelActiveInteractionOrSelection())
+            {
+                DebugHelper.WriteLine("Region capture: Escape cancelled the active annotation interaction or selection.");
+                return;
+            }
+        }
+
+        DebugHelper.WriteLine("Region capture: Escape cancelled the capture.");
+        CancelCapture();
+    }
+
+    /// <summary>Cancels the capture for an Escape pressed before the capture was attached to this window.</summary>
+    internal void CancelFromEscape()
+    {
+        CancelCapture();
     }
 
     public RegionCaptureWindow(AvaloniaRegionCaptureRequest request) : this()
@@ -183,6 +250,172 @@ public partial class RegionCaptureWindow : Window
         Show();
         return _completionSource.Task;
     }
+
+    /// <summary>
+    /// Creates and shows a cloaked capture window for <paramref name="bounds"/>, so that a later capture skips window
+    /// creation, XAML loading, layout and Show(): the hotkey only has to attach the screenshot and uncloak the window.
+    /// </summary>
+    public static RegionCaptureWindow CreatePrewarmed(DrawingRectangle bounds, RegionCapturePrewarmOptions? options = null)
+    {
+        RegionCaptureWindow window = new()
+        {
+            _prewarmed = true,
+            _prewarmBounds = bounds,
+            ShowActivated = false,
+            // Transparent until the capture is attached: if DWM shows the window before the screenshot frame is
+            // presented, that frame is the live desktop (identical to the screenshot), never an empty dark frame.
+            Background = Brushes.Transparent,
+            TransparencyLevelHint = [WindowTransparencyLevel.Transparent]
+        };
+
+        if (options != null)
+        {
+            window.InitializeWorkspaceModel(options.RegionCaptureOptions, options.ImageEditorOptions, options.EnableAnnotations);
+            window.ApplyCaptureOptions(options.RegionCaptureOptions, bounds);
+        }
+
+        window.Opened += window.OnOpened;
+        window.Position = new PixelPoint(bounds.X, bounds.Y);
+        window.ApplyPixelSize(bounds);
+        window.SetCloaked(true);
+        window.Show();
+        return window;
+    }
+
+    /// <summary>Starts a capture in a window created with <see cref="CreatePrewarmed"/>.</summary>
+    public Task<AvaloniaRegionCaptureResult?> CaptureAsync(AvaloniaRegionCaptureRequest request)
+    {
+        if (!_prewarmed || _request != null)
+        {
+            throw new InvalidOperationException("The window is not a prewarmed capture window.");
+        }
+
+        _request = request ?? throw new ArgumentNullException(nameof(request));
+        _attachedAt = Stopwatch.GetTimestamp();
+        _imageWidth = Math.Max(1, request.ScreenBounds.Width);
+        _imageHeight = Math.Max(1, request.ScreenBounds.Height);
+
+        if (request.RegionCaptureOptions.ActiveMonitorMode)
+        {
+            Helpers.LockCursorToWindow(this);
+        }
+
+        InitializeCaptureWorkspace();
+
+        if (request.ScreenBounds != _prewarmBounds)
+        {
+            // Monitors changed or active monitor mode: move and resize the window (slower, but rare).
+            Position = new PixelPoint(request.ScreenBounds.X, request.ScreenBounds.Y);
+            ApplyPixelSize();
+        }
+
+        try
+        {
+            PrepareWorkspace();
+        }
+        catch (Exception ex)
+        {
+            // Close so OnClosed releases the workspace and bitmaps and completes the task with this exception.
+            _startupException = ex;
+            CancelCapture();
+            return _completionSource.Task;
+        }
+
+        _ = StartCaptureAsync(uncloakAfterRender: true);
+        return _completionSource.Task;
+    }
+
+    public bool IsPrewarmedAndIdle => _prewarmed && _request == null && !_closing && IsVisible;
+
+    /// <summary>Keeps an idle prewarmed window hidden when a capture did not start.</summary>
+    public void Conceal()
+    {
+        if (IsPrewarmedAndIdle)
+        {
+            SetCloaked(true);
+        }
+    }
+
+    /// <summary>
+    /// Uncloaks the window once the render thread has rendered the frame that contains the attached capture, so DWM
+    /// shows the window and that frame in the same composition: the window never appears empty, transparent or half
+    /// laid out, and the window under the mouse only changes when the overlay covers everything. The window is
+    /// activated after that, so the previous foreground application never visibly deactivates before it is covered.
+    /// </summary>
+    private void RevealWhenRendered()
+    {
+        IntPtr handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        Task? rendered = null;
+
+        try
+        {
+            rendered = ElementComposition.GetElementVisual(this)?.Compositor.RequestCompositionBatchCommitAsync().Rendered;
+        }
+        catch (Exception ex)
+        {
+            DebugHelper.WriteException(ex, "Region capture: could not wait for the first frame.");
+        }
+
+        if (rendered == null || handle == IntPtr.Zero)
+        {
+            SetCloaked(false);
+            ActivateCapture(Stopwatch.GetTimestamp());
+            return;
+        }
+
+        int revealed = 0;
+
+        void Reveal()
+        {
+            // Render thread (right after the frame was rendered), or the UI thread when the frame never came.
+            if (Interlocked.Exchange(ref revealed, 1) != 0 || Volatile.Read(ref _closing))
+            {
+                return;
+            }
+
+            int value = 0;
+            NativeMethods.DwmSetWindowAttribute(handle, DwmwaCloak, ref value, sizeof(int));
+            long revealedAt = Stopwatch.GetTimestamp();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ActivateCapture(revealedAt), DispatcherPriority.Send);
+        }
+
+        rendered.ContinueWith(_ => Reveal(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        // Never stay hidden if the render thread does not render (device lost...).
+        DispatcherTimer.RunOnce(Reveal, TimeSpan.FromMilliseconds(500));
+    }
+
+    private void ActivateCapture(long revealedAt)
+    {
+        if (_closing)
+        {
+            return;
+        }
+
+        long hotkeyAt = RegionCaptureKeyboardGuard.HotkeyTimestamp;
+
+        if (hotkeyAt != 0 && _attachedAt != 0)
+        {
+            DebugHelper.WriteLine($"Region capture: attached {Stopwatch.GetElapsedTime(hotkeyAt, _attachedAt).TotalMilliseconds:0.0} ms, " +
+                $"revealed {Stopwatch.GetElapsedTime(hotkeyAt, revealedAt).TotalMilliseconds:0.0} ms after the hotkey key press.");
+        }
+
+        Activate();
+        Focus();
+        _regionInputSurface.Focus();
+    }
+
+    private void SetCloaked(bool cloaked)
+    {
+        IntPtr handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+
+        if (handle != IntPtr.Zero)
+        {
+            int value = cloaked ? 1 : 0;
+            NativeMethods.DwmSetWindowAttribute(handle, DwmwaCloak, ref value, sizeof(int));
+        }
+    }
+
+    private const int DwmwaCloak = 13;
 
     protected override void OnClosed(EventArgs e)
     {
@@ -235,6 +468,14 @@ public partial class RegionCaptureWindow : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            // Handled on key down so Windows does not run Alt+Escape (send the window to the back, moving the
+            // keyboard focus away from the capture). Escape cancels the capture on key up.
+            e.Handled = true;
+            return;
+        }
+
         // Focus navigation takes Tab before the editor's toolbar hotkeys see it, so a toolbar hotkey on Tab, such as
         // the rectangle region's default one, is used here.
         if (_keyboardInputEnabled && !_closing && _request != null && e.Key == Key.Tab &&
@@ -337,7 +578,9 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
-        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None || _closing)
+        // Modifiers of the capture hotkey can still be held when Escape is pressed right after it (Alt+PrintScreen,
+        // then Escape gives Alt+Escape), so Ctrl/Alt/Shift do not prevent cancelling.
+        if (e.Key != Key.Escape || e.KeyModifiers.HasFlag(KeyModifiers.Meta) || _closing)
         {
             return;
         }
@@ -384,7 +627,22 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
-        _viewModel = new MainViewModel(_request.ImageEditorOptions)
+        if (!WorkspaceModelMatches(_request))
+        {
+            ReleaseWorkspaceModel();
+            InitializeWorkspaceModel(_request.RegionCaptureOptions, _request.ImageEditorOptions, _request.EnableAnnotations);
+        }
+
+        ApplyRequestOptions();
+    }
+
+    /// <summary>
+    /// Creates the editor view model and annotation toolbar. This is the expensive part of the setup (bindings and
+    /// toolbar items), so prewarmed windows do it ahead of time with the options the next capture is expected to use.
+    /// </summary>
+    private void InitializeWorkspaceModel(RegionCaptureOptions regionCaptureOptions, ImageEditorOptions imageEditorOptions, bool enableAnnotations)
+    {
+        _viewModel = new MainViewModel(imageEditorOptions)
         {
             ShowFileMenu = false,
             ShowTaskButtons = false,
@@ -394,8 +652,8 @@ public partial class RegionCaptureWindow : Window
             UseContinueWorkflow = false,
             AllowAutoExpandCanvas = false
         };
-        _viewModel.SetHostToolbarItems(_request.EnableAnnotations
-            ? RegionCaptureToolbar.CreateItems(_request.RegionCaptureOptions.ToolbarItems)
+        _viewModel.SetHostToolbarItems(enableAnnotations
+            ? RegionCaptureToolbar.CreateItems(regionCaptureOptions.ToolbarItems)
             : []);
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.ToolSelectionRequested += OnAnnotationToolSelected;
@@ -404,29 +662,88 @@ public partial class RegionCaptureWindow : Window
         _editorWorkspace.DataContext = _viewModel;
         _annotationToolbar.DataContext = _viewModel.ToolbarAdapter;
         _editorWorkspace.AttachHostAnnotationToolbar(_annotationToolbar);
-        _annotationToolbar.IsVisible = _request.EnableAnnotations;
+        _annotationToolbar.IsVisible = enableAnnotations;
         _annotationToolbar.ShowToolOptions = false;
+        _annotationToolbar.IsCompact = regionCaptureOptions.CompactToolbar;
 
-        if (_request.RegionCaptureOptions.CompactToolbar)
+        if (regionCaptureOptions.CompactToolbar)
         {
-            _annotationToolbar.IsCompact = true;
             _annotationToolbar.MainToolbarCornerRadius = new CornerRadius(3);
         }
 
-        _regionInputSurface.Width = _imageWidth;
-        _regionInputSurface.Height = _imageHeight;
-        _regionOverlay.DimAlpha = GetDimAlpha(_request.RegionCaptureOptions);
-        _regionOverlay.DimAllExceptSelection = _request.RegionCaptureOptions.DimAllExceptSelection;
-        _regionOverlay.ShowCenterCrosshair = _request.RegionCaptureOptions.ShowCenterCrosshair;
-        _regionOverlay.ShowCursorCrosshair = _request.RegionCaptureOptions.ShowScreenCrosshair;
-        _cursorScaling = GetInitialScaling();
-        _regionInputSurface.Cursor = CursorAssetLoader.GetCrosshairCursor(_cursorScaling);
-        InitializeRegionResizeNodes();
+        _workspaceModelRegionCaptureOptions = regionCaptureOptions;
+        _workspaceModelImageEditorOptions = imageEditorOptions;
+        _workspaceModelKey = GetWorkspaceModelKey(regionCaptureOptions, enableAnnotations);
+    }
 
-        _magnifierView.IsVisible = IsMagnifierShown;
-        ApplyMagnifierShape();
-        _pointerInfoPanel.IsVisible = _request.RegionCaptureOptions.ShowInfo;
-        _magnifierPanel.IsVisible = _magnifierView.IsVisible || _pointerInfoPanel.IsVisible;
+    private bool WorkspaceModelMatches(AvaloniaRegionCaptureRequest request)
+    {
+        // Same settings objects and unchanged toolbar settings: the prewarmed view model can be used as is.
+        return _viewModel != null &&
+            ReferenceEquals(_workspaceModelRegionCaptureOptions, request.RegionCaptureOptions) &&
+            ReferenceEquals(_workspaceModelImageEditorOptions, request.ImageEditorOptions) &&
+            _workspaceModelKey == GetWorkspaceModelKey(request.RegionCaptureOptions, request.EnableAnnotations);
+    }
+
+    private static string GetWorkspaceModelKey(RegionCaptureOptions options, bool enableAnnotations)
+    {
+        return $"{enableAnnotations}|{options.CompactToolbar}|" + string.Join(";", (options.ToolbarItems ?? []).Select(item =>
+            $"{item.Id},{item.BeginGroup},{item.IsVisible},{item.Hotkey},{item.SecondaryHotkey}"));
+    }
+
+    private void ReleaseWorkspaceModel()
+    {
+        if (_viewModel == null)
+        {
+            return;
+        }
+
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.ToolSelectionRequested -= OnAnnotationToolSelected;
+        _viewModel.HostToolbarItemRequested -= OnHostToolbarItemRequested;
+        _editorWorkspace.DetachHostAnnotationToolbar(_annotationToolbar);
+        _viewModel.Dispose();
+        _viewModel = null;
+        _workspaceModelKey = null;
+    }
+
+    /// <summary>Applies the cheap, per capture settings.</summary>
+    private void ApplyRequestOptions()
+    {
+        if (_request == null || _viewModel == null)
+        {
+            return;
+        }
+
+        ApplyCaptureOptions(_request.RegionCaptureOptions, _request.ScreenBounds);
+    }
+
+    /// <summary>Applies the per capture settings for a capture of <paramref name="bounds"/>.</summary>
+    private void ApplyCaptureOptions(RegionCaptureOptions options, DrawingRectangle bounds)
+    {
+        if (_viewModel == null)
+        {
+            return;
+        }
+
+        _cursorScaling = GetInitialScaling(bounds);
+        _regionInputSurface.Width = Math.Max(1, bounds.Width);
+        _regionInputSurface.Height = Math.Max(1, bounds.Height);
+        _regionOverlay.DimAlpha = GetDimAlpha(options);
+        _regionOverlay.DimAllExceptSelection = options.DimAllExceptSelection;
+        _regionOverlay.ShowCenterCrosshair = options.ShowCenterCrosshair;
+        _regionOverlay.ShowCursorCrosshair = options.ShowScreenCrosshair;
+        _regionInputSurface.Cursor = CursorAssetLoader.GetCrosshairCursor(_cursorScaling);
+        InitializeRegionResizeNodes(_cursorScaling);
+
+        // IsMagnifierShown, with the options passed in: a prewarmed window has no request yet.
+        _magnifierView.IsVisible = options.ShowMagnifier && !_magnifierHiddenByWheel;
+        ApplyMagnifierShape(options);
+        _pointerInfoPanel.IsVisible = options.ShowInfo;
+
+        // Shown by UpdateHud, which places it next to the pointer in the same frame. Visible before that, it would be
+        // drawn for a frame at its previous position (the top left corner on a new window).
+        _magnifierPanel.IsVisible = false;
         _viewModel.SetActiveHostToolbarItem(RegionCaptureToolbar.GetItemId(_regionShape));
         _viewModel.SetHostToolbarToolsActive(false);
         Title = Localization.Strings.BaseRegionForm_InitializeComponent_Region_capture;
@@ -434,12 +751,14 @@ public partial class RegionCaptureWindow : Window
 
     private void ApplyMagnifierShape()
     {
-        if (_request == null)
+        if (_request != null)
         {
-            return;
+            ApplyMagnifierShape(_request.RegionCaptureOptions);
         }
+    }
 
-        RegionCaptureOptions options = _request.RegionCaptureOptions;
+    private void ApplyMagnifierShape(RegionCaptureOptions options)
+    {
         int magnifierSize = Math.Clamp(options.MagnifierSize,
             RegionCaptureOptions.MagnifierSizeMinimum,
             RegionCaptureOptions.MagnifierSizeMaximum);
@@ -477,9 +796,13 @@ public partial class RegionCaptureWindow : Window
             : new EllipseGeometry(new Rect(0, 0, magnifierSize, magnifierSize));
     }
 
-    private void InitializeRegionResizeNodes()
+    private void InitializeRegionResizeNodes(double scaling)
     {
-        double scaling = GetInitialScaling();
+        if (_regionResizeNodes.Count > 0)
+        {
+            return;
+        }
+
         foreach (SelectionResizeNodeKind node in SelectionResizeNode.RectangleNodes)
         {
             Border control = SelectionResizeNode.Create(
@@ -562,6 +885,30 @@ public partial class RegionCaptureWindow : Window
 
     private async void OnOpened(object? sender, EventArgs e)
     {
+        if (_prewarmed && _request == null)
+        {
+            // Shown cloaked ahead of time; the capture starts in CaptureAsync(request).
+            ApplyPixelSize(_prewarmBounds);
+            _editorWorkspace.ConfigureForFullscreenWorkspace();
+            _editorWorkspace.PrepareWorkspaceCanvas(_prewarmBounds.Width, _prewarmBounds.Height);
+
+            // Render the UI once while cloaked so its drawing operations, text and resources are ready. The capture is
+            // only uncloaked once a frame with it has been rendered (RevealWhenRendered); transparent meanwhile anyway.
+            RequestAnimationFrame(_ => RequestAnimationFrame(_ =>
+            {
+                if (_request == null && Content is Visual root)
+                {
+                    root.Opacity = 0;
+                }
+            }));
+            return;
+        }
+
+        await StartCaptureAsync(uncloakAfterRender: false);
+    }
+
+    private async Task StartCaptureAsync(bool uncloakAfterRender)
+    {
         try
         {
             if (_request == null || _viewModel == null)
@@ -585,16 +932,30 @@ public partial class RegionCaptureWindow : Window
                 ActivateRegionTool();
             }
 
-            Activate();
-            Focus();
-            _regionInputSurface.Focus();
+            if (uncloakAfterRender && Content is Visual root)
+            {
+                root.Opacity = 1;
+            }
 
+            // Toolbar and magnifier are placed before the first frame is rendered.
             DrawingPoint cursorPosition = CaptureHelpers.GetCursorPosition();
             _lastPointerPoint = ClampPoint(new Point(
                 cursorPosition.X - _request.ScreenBounds.X,
                 cursorPosition.Y - _request.ScreenBounds.Y));
             UpdateToolbarPosition(new PixelPoint(cursorPosition.X, cursorPosition.Y));
             UpdateHud(_lastPointerPoint);
+
+            if (uncloakAfterRender)
+            {
+                // Prewarmed: everything is attached in this dispatcher job, so the next rendered frame is complete.
+                RevealWhenRendered();
+            }
+            else
+            {
+                Activate();
+                Focus();
+                _regionInputSurface.Focus();
+            }
 
             _ = LoadWindowRegionsAsync();
 
@@ -626,6 +987,30 @@ public partial class RegionCaptureWindow : Window
         try
         {
             IntPtr ignoredHandle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            Task<IReadOnlyList<SimpleWindowInfo>>? precaptured = PrecapturedWindowList.Take(_request.RegionCaptureOptions.DetectControls);
+
+            if (precaptured != null)
+            {
+                try
+                {
+                    // Listed with the screenshot when the hotkey modifier was pressed. Ready (nearly always): the window
+                    // under the pointer is highlighted in the first frame.
+                    IReadOnlyList<SimpleWindowInfo> listed = precaptured.IsCompleted ? precaptured.Result : await precaptured;
+
+                    if (!_closing)
+                    {
+                        _windows = listed.Where(x => x.Handle != ignoredHandle).ToList();
+                        UpdateHover(_lastPointerPoint);
+                    }
+
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    DebugHelper.WriteException(ex, "Precaptured window list unusable, listing again.");
+                }
+            }
+
             WindowsRectangleList windows = new WindowsRectangleList
             {
                 IncludeChildWindows = _request.RegionCaptureOptions.DetectControls,
@@ -1125,16 +1510,21 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
+        UpdateToolbarPosition(desktopPoint, _request.RegionCaptureOptions, _request.ScreenBounds);
+    }
+
+    private void UpdateToolbarPosition(PixelPoint desktopPoint, RegionCaptureOptions options, DrawingRectangle captureBounds)
+    {
         double scale = GetToolbarScale();
-        DrawingPoint saved = _request.RegionCaptureOptions.ToolbarPosition;
+        DrawingPoint saved = options.ToolbarPosition;
         if (!saved.IsEmpty)
         {
             PixelPoint savedPoint = new(saved.X, saved.Y);
             if (Screens.All.Any(screen => screen.Bounds.Contains(savedPoint)))
             {
                 SetCaptureToolbarAnchor(
-                    (saved.X - _request.ScreenBounds.X) / scale,
-                    (saved.Y - _request.ScreenBounds.Y) / scale);
+                    (saved.X - captureBounds.X) / scale,
+                    (saved.Y - captureBounds.Y) / scale);
                 return;
             }
         }
@@ -1146,8 +1536,8 @@ public partial class RegionCaptureWindow : Window
         }
 
         _captureToolbarScreenBounds = screen.Bounds;
-        double monitorCenterX = screen.Bounds.X - _request.ScreenBounds.X + screen.Bounds.Width / 2d;
-        double monitorTop = screen.Bounds.Y - _request.ScreenBounds.Y;
+        double monitorCenterX = screen.Bounds.X - captureBounds.X + screen.Bounds.Width / 2d;
+        double monitorTop = screen.Bounds.Y - captureBounds.Y;
         SetCaptureToolbarAnchor(monitorCenterX / scale, monitorTop / scale);
     }
 
@@ -1258,12 +1648,14 @@ public partial class RegionCaptureWindow : Window
         _captureToolbarTop = top;
         _positionedCaptureToolbarSize = default;
 
-        if (_request != null)
+        // A prewarmed window shown early has no request yet: its toolbar already gets the scale of its monitor.
+        if (_request != null || _prewarmed)
         {
+            DrawingRectangle bounds = _request?.ScreenBounds ?? _prewarmBounds;
             double scaling = GetWindowScaling();
             _captureToolbarMonitorScale = GetMonitorScaleFactor(new PixelPoint(
-                _request.ScreenBounds.X + (int)Math.Floor(centerX * scaling),
-                _request.ScreenBounds.Y + (int)Math.Floor(top * scaling)));
+                bounds.X + (int)Math.Floor(centerX * scaling),
+                bounds.Y + (int)Math.Floor(top * scaling)));
             ApplyCaptureToolbarScale();
         }
 
@@ -1282,7 +1674,10 @@ public partial class RegionCaptureWindow : Window
     /// </summary>
     private void UpdateCaptureToolbarScale()
     {
-        if (_request == null || !_request.RegionCaptureOptions.UseCustomToolbarButtonSize)
+        // A prewarmed window scales its toolbar with the options it was prepared with, so the toolbar shown early
+        // already has its final size.
+        RegionCaptureOptions? options = _request?.RegionCaptureOptions ?? _workspaceModelRegionCaptureOptions;
+        if (options == null || !options.UseCustomToolbarButtonSize)
         {
             return;
         }
@@ -1293,7 +1688,7 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
-        int buttonSize = Math.Clamp(_request.RegionCaptureOptions.ToolbarButtonSize,
+        int buttonSize = Math.Clamp(options.ToolbarButtonSize,
             RegionCaptureOptions.ToolbarButtonSizeMinimum, RegionCaptureOptions.ToolbarButtonSizeMaximum);
         _captureToolbarScaleFactor = buttonSize / buttonHeight;
         ApplyCaptureToolbarScale();
@@ -2579,9 +2974,14 @@ public partial class RegionCaptureWindow : Window
             return;
         }
 
+        ApplyPixelSize(_request.ScreenBounds);
+    }
+
+    private void ApplyPixelSize(DrawingRectangle bounds)
+    {
         double scaling = double.IsFinite(RenderScaling) && RenderScaling > 0 ? RenderScaling : 1;
-        Width = _request.ScreenBounds.Width / scaling;
-        Height = _request.ScreenBounds.Height / scaling;
+        Width = bounds.Width / scaling;
+        Height = bounds.Height / scaling;
     }
 
     private double GetRenderScaling() => double.IsFinite(RenderScaling) && RenderScaling > 0 ? RenderScaling : 1;
@@ -2607,12 +3007,12 @@ public partial class RegionCaptureWindow : Window
 
     private double GetInitialScaling()
     {
-        if (_request == null)
-        {
-            return 1;
-        }
+        return _request == null ? 1 : GetInitialScaling(_request.ScreenBounds);
+    }
 
-        System.Drawing.Point anchor = RegionCaptureFixedScale.GetDpiAnchor(_request.ScreenBounds);
+    private double GetInitialScaling(DrawingRectangle bounds)
+    {
+        System.Drawing.Point anchor = RegionCaptureFixedScale.GetDpiAnchor(bounds);
         return Screens.ScreenFromPoint(new PixelPoint(anchor.X, anchor.Y))?.Scaling ?? Screens.Primary?.Scaling ?? 1;
     }
 
