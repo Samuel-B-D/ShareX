@@ -209,7 +209,8 @@ internal static class Program
 
         bool showMainWindow = !(StartupOptions.SilentRun || ApplicationState.Settings.SilentRun) ||
             !ApplicationState.Settings.ShowTray;
-        if (showMainWindow)
+        // The benchmark's window is never shown (cloaked, out of sight), so it has no first frame to wait for.
+        if (showMainWindow && !Benchmark.IsActive)
         {
             StartupSettled.Expect("main window first frame");
         }
