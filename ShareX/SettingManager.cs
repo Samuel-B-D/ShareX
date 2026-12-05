@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Avalonia.Threading;
 using ShareX.AvaloniaUI.Theming;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
@@ -115,18 +116,100 @@ namespace ShareX
         private static ManualResetEvent uploadersConfigResetEvent = new ManualResetEvent(false);
         private static ManualResetEvent hotkeysConfigResetEvent = new ManualResetEvent(false);
 
-        public static void LoadInitialSettings()
+        private static readonly TaskCompletionSource initialSettingsRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private static readonly List<Exception> deferredErrors = new List<Exception>();
+
+        /// <summary>
+        /// Starts reading the settings on a thread of its own, so the files are read while Avalonia starts on the UI thread
+        /// (which joins them with <see cref="WaitInitialSettings"/>). The thread only does file, JSON and database work, never
+        /// UI work: what needs the UI (the theme, error boxes) is left to the joining thread.
+        /// </summary>
+        public static void BeginLoadInitialSettings()
         {
-            LoadApplicationConfig();
-
-            Task.Run(() =>
+            new Thread(ReadInitialSettings)
             {
-                LoadUploadersConfig();
-                uploadersConfigResetEvent.Set();
+                IsBackground = true,
+                Name = "ShareX config",
+                // The UI thread waits for this one at the join, and nothing else needs the cores more at the start.
+                Priority = ThreadPriority.AboveNormal
+            }.Start();
+        }
 
-                LoadHotkeysConfig();
-                hotkeysConfigResetEvent.Set();
-            });
+        private static void ReadInitialSettings()
+        {
+            try
+            {
+                PersonalPathManager.CreateApplicationFolders();
+                ReadApplicationConfig();
+                StartupTrace.Mark("application config read");
+
+                // The two other files and the history database are independent of each other, and blocking (disk, DPAPI,
+                // SQLite): a thread each, not the pool's, which the start's other work needs.
+                Task uploaders = Task.Factory.StartNew(() =>
+                {
+                    try
+                    {
+                        LoadUploadersConfig();
+                    }
+                    catch (Exception e)
+                    {
+                        DebugHelper.WriteException(e);
+                    }
+                    finally
+                    {
+                        uploadersConfigResetEvent.Set();
+                        StartupTrace.Mark("uploaders config read");
+                    }
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+                Task hotkeys = Task.Factory.StartNew(() =>
+                {
+                    try
+                    {
+                        LoadHotkeysConfig();
+                    }
+                    catch (Exception e)
+                    {
+                        DebugHelper.WriteException(e);
+                    }
+                    finally
+                    {
+                        hotkeysConfigResetEvent.Set();
+                        StartupTrace.Mark("hotkeys config read");
+                    }
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+                MigrateHistoryFile();
+                HistoryConnect();
+                StartupTrace.Mark("history database connected");
+
+                initialSettingsRead.TrySetResult();
+            }
+            catch (Exception e)
+            {
+                initialSettingsRead.TrySetException(e);
+            }
+        }
+
+        /// <summary>
+        /// Joins the settings read by <see cref="BeginLoadInitialSettings"/> (the application's settings and the history
+        /// database; the other two files are waited for where they are needed) on the UI thread, then does what needs it.
+        /// </summary>
+        public static void WaitInitialSettings()
+        {
+            initialSettingsRead.Task.GetAwaiter().GetResult();
+
+            ThemeManager.Configure(Settings.ThemeOptions);
+
+            lock (deferredErrors)
+            {
+                foreach (Exception e in deferredErrors)
+                {
+                    e.ShowError();
+                }
+
+                deferredErrors.Clear();
+            }
         }
 
         public static void WaitUploadersConfig()
@@ -147,6 +230,15 @@ namespace ShareX
 
         public static void LoadApplicationConfig(bool fallbackSupport = true)
         {
+            ReadApplicationConfig(fallbackSupport);
+            ThemeManager.Configure(Settings.ThemeOptions);
+            MigrateHistoryFile();
+            HistoryConnect();
+        }
+
+        // The part of loading the application's settings that is not UI work (the start does it off the UI thread).
+        private static void ReadApplicationConfig(bool fallbackSupport = true)
+        {
             Settings = ApplicationConfig.Load(ApplicationConfigFilePath, BackupFolder, fallbackSupport);
             Settings.CreateBackup = true;
             Settings.CreateWeeklyBackup = true;
@@ -154,9 +246,6 @@ namespace ShareX
             DefaultTaskSettings = Settings.DefaultTaskSettings;
             ApplicationConfigBackwardCompatibilityTasks();
             Settings.ThemeOptions ??= new ApplicationThemeOptions();
-            ThemeManager.Configure(Settings.ThemeOptions);
-            MigrateHistoryFile();
-            HistoryConnect();
         }
 
         private static void Settings_SettingsSaveFailed(Exception e)
@@ -305,7 +394,19 @@ namespace ShareX
                 catch (Exception e)
                 {
                     DebugHelper.WriteException(e);
-                    e.ShowError();
+
+                    if (Dispatcher.UIThread.CheckAccess())
+                    {
+                        e.ShowError();
+                    }
+                    else
+                    {
+                        // The start reads the settings off the UI thread, which shows the error once it has joined them.
+                        lock (deferredErrors)
+                        {
+                            deferredErrors.Add(e);
+                        }
+                    }
                 }
             }
         }

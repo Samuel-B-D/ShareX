@@ -74,7 +74,11 @@ internal sealed class MainForm
 
     internal async Task UpdateHotkeysAsync()
     {
-        await Task.Run(SettingManager.WaitHotkeysConfig);
+        // Read by the settings thread while Avalonia started: normally already there, so no pool thread is held to wait.
+        if (ApplicationState.HotkeysConfigOrNull == null)
+        {
+            await Task.Run(SettingManager.WaitHotkeysConfig);
+        }
 
         HotkeyManager? hotkeyManager = ApplicationState.HotkeyManager;
 

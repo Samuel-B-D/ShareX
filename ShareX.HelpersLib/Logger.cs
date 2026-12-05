@@ -28,6 +28,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ShareX.HelpersLib
@@ -48,6 +49,7 @@ namespace ShareX.HelpersLib
         private readonly object loggerLock = new object();
         private ConcurrentQueue<string> messageQueue = new ConcurrentQueue<string>();
         private StringBuilder sbMessages = new StringBuilder();
+        private int processingScheduled;
 
         public Logger()
         {
@@ -72,6 +74,9 @@ namespace ShareX.HelpersLib
         {
             lock (loggerLock)
             {
+                // The messages waiting are appended to the file together (one open, not one per line).
+                StringBuilder fileMessages = FileWrite && !string.IsNullOrEmpty(LogFilePath) ? new StringBuilder() : null;
+
                 while (messageQueue.TryDequeue(out string message))
                 {
                     if (DebugWrite)
@@ -84,19 +89,21 @@ namespace ShareX.HelpersLib
                         sbMessages.Append(message);
                     }
 
-                    if (FileWrite && !string.IsNullOrEmpty(LogFilePath))
-                    {
-                        try
-                        {
-                            File.AppendAllText(LogFilePath, message, Encoding.UTF8);
-                        }
-                        catch (Exception e)
-                        {
-                            Debug.WriteLine(e);
-                        }
-                    }
+                    fileMessages?.Append(message);
 
                     OnMessageAdded(message);
+                }
+
+                if (fileMessages != null && fileMessages.Length > 0)
+                {
+                    try
+                    {
+                        File.AppendAllText(LogFilePath, fileMessages.ToString(), Encoding.UTF8);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.WriteLine(e);
+                    }
                 }
             }
         }
@@ -110,7 +117,15 @@ namespace ShareX.HelpersLib
 
                 if (AsyncWrite)
                 {
-                    Task.Run(() => ProcessMessageQueue());
+                    // One pending run takes every message queued until it starts: not a pool work item per line.
+                    if (Interlocked.Exchange(ref processingScheduled, 1) == 0)
+                    {
+                        Task.Run(() =>
+                        {
+                            Interlocked.Exchange(ref processingScheduled, 0);
+                            ProcessMessageQueue();
+                        });
+                    }
                 }
                 else
                 {

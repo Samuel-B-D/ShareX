@@ -56,6 +56,7 @@ public static class MainWindowIntegration
             {
                 _trayIconService = trayIconService;
                 MainWindow window = new MainWindow(trayIconService);
+                StartupTrace.Mark("main window constructed");
                 _window = window;
 
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

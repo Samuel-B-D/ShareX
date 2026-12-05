@@ -31,6 +31,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ShareX.HelpersLib
@@ -99,9 +100,43 @@ namespace ShareX.HelpersLib
             return Save(FilePath);
         }
 
+        // Saves asked for from the UI run on the thread pool, one at a time and in the order asked: a save asked for while
+        // an earlier one still waits for its turn only replaces its path, as the file is written from the settings as they
+        // are when the save runs (the latest wins), so a burst of changes is one write. The program waits for them as it
+        // ends (PendingWrites).
+        private readonly object saveQueueLock = new object();
+        private Task lastSave = Task.CompletedTask;
+        private bool saveWaiting;
+        private string waitingFilePath;
+
         public void SaveAsync(string filePath)
         {
-            Task.Run(() => Save(filePath));
+            lock (saveQueueLock)
+            {
+                waitingFilePath = filePath;
+
+                if (saveWaiting)
+                {
+                    return;
+                }
+
+                saveWaiting = true;
+
+                lastSave = lastSave.ContinueWith(_ =>
+                {
+                    string path;
+
+                    lock (saveQueueLock)
+                    {
+                        path = waitingFilePath;
+                        saveWaiting = false;
+                    }
+
+                    Save(path);
+                }, CancellationToken.None, TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
+
+                PendingWrites.Add(lastSave);
+            }
         }
 
         public void SaveAsync()

@@ -59,8 +59,9 @@ namespace ShareX;
 /// </summary>
 internal static class MemorySqueeze
 {
-    // The settling time after the start, and the retry time while a task is running.
-    private static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(5);
+    // The settling time after the start (armed once StartupSettled completed: the first frame and the warm-ups are
+    // done, so a short quiet period is enough), and the retry time while a task is running.
+    private static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromSeconds(15);
 
     // Nothing of ShareX shown (every window hidden to the tray or minimized): the user is gone, but let a closing
