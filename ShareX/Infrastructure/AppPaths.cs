@@ -99,4 +99,7 @@ internal static class AppPaths
 
     internal static string ImageEffectsFolder => Path.Combine(PersonalFolder, "ImageEffects");
     internal static string ModelsFolder => Path.Combine(PersonalFolder, "Models");
+
+    // ANGLE's compiled shaders (GpuRenderer): a cache, safe to delete.
+    internal static string ShaderCacheFilePath => Path.Combine(PersonalFolder, "ShaderCache.bin");
 }
