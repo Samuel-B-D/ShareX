@@ -27,7 +27,7 @@
     <!-- ShareX ships translations and switches CultureInfo at runtime; invariant mode makes GetCultureInfo("fr-FR") throw. -->
     <InvariantGlobalization>false</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
-    <TrimMode>link</TrimMode>
+    <TrimMode>full</TrimMode>
 
     <!-- Fold methods with identical machine code into one: smaller image, no measurable runtime cost. -->
     <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
@@ -82,28 +82,6 @@
     <IlcGenerateMapFile>true</IlcGenerateMapFile>
     <IlcGenerateMstatFile>true</IlcGenerateMstatFile>
   </PropertyGroup>
-  <ItemGroup>
-    <!--
-      Keep every type and member of the ShareX assemblies when trimming.
-      These assemblies are driven by reflection that cannot be statically annotated:
-      - Uploader services, custom uploader functions and image effects are discovered with Assembly.GetTypes().
-      - Settings pages are generated from PropertyInfo/TypeDescriptor metadata.
-      Framework and third-party assemblies are still trimmed.
-    -->
-    <TrimmerRootAssembly Include="ShareX" />
-    <TrimmerRootAssembly Include="ShareX.Avalonia" />
-    <TrimmerRootAssembly Include="ShareX.HelpersLib" />
-    <TrimmerRootAssembly Include="ShareX.HistoryLib" />
-    <TrimmerRootAssembly Include="ShareX.Icons" />
-    <TrimmerRootAssembly Include="ShareX.ImageEditor" />
-    <TrimmerRootAssembly Include="ShareX.ImageEffectsLib" />
-    <TrimmerRootAssembly Include="ShareX.PhotoEditor" />
-    <TrimmerRootAssembly Include="ShareX.PixelEditor" />
-    <TrimmerRootAssembly Include="ShareX.ScreenCaptureLib" />
-    <TrimmerRootAssembly Include="ShareX.ScreenRecordingLib" />
-    <TrimmerRootAssembly Include="ShareX.Tools" />
-    <TrimmerRootAssembly Include="ShareX.UploadersLib" />
-  </ItemGroup>
   <!--
     4 GB of address space instead of 2 for the 32-bit (x86) build on 64-bit Windows, for large captures
     (several 4K monitors, scrolling capture, GIF recording). The 64-bit builds are always large address aware.
