@@ -2019,11 +2019,10 @@ internal sealed class TaskSettingsPageBuilder
     private static void BindDisabledTip(Control control, BoundValue<bool> disabledWhen, string tooltip)
     {
         ToolTip.SetShowOnDisabled(control, true);
-        control.Bind(ToolTip.TipProperty, new Binding(nameof(BoundValue<bool>.Value))
-        {
-            Source = disabledWhen,
-            Converter = new FuncValueConverter<bool, string?>(value => value ? tooltip : null)
-        });
+        control.Bind(ToolTip.TipProperty, CompiledBinding.Create<BoundValue<bool>, bool>(
+            x => x.Value,
+            source: disabledWhen,
+            converter: new FuncValueConverter<bool, string?>(value => value ? tooltip : null)));
     }
 
     private async Task<string?> PickFolderAsync(string title)
