@@ -27,12 +27,13 @@ using Microsoft.Win32;
 using System.Runtime.InteropServices;
 using System.Text;
 
+
 namespace ShareX.ImageEditor.Integration;
 
 /// <summary>
 /// Default Windows wallpaper resolver used by Avalonia hosts that do not provide a custom implementation.
 /// </summary>
-internal sealed class WindowsDesktopWallpaperService : IDesktopWallpaperService
+internal sealed partial class WindowsDesktopWallpaperService : IDesktopWallpaperService
 {
     private const int SpiGetDesktopWallpaper = 0x0073;
     private const int MaxWallpaperPath = short.MaxValue;
@@ -42,7 +43,7 @@ internal sealed class WindowsDesktopWallpaperService : IDesktopWallpaperService
     public bool IsSupported => OperatingSystem.IsWindows();
     public bool RequiresDesktopWallpaperPrewarm => false;
 
-    public bool TryGetDesktopWallpaper(out DesktopWallpaperInfo? wallpaper)
+    public unsafe bool TryGetDesktopWallpaper(out DesktopWallpaperInfo? wallpaper)
     {
         wallpaper = null;
 
@@ -51,10 +52,17 @@ internal sealed class WindowsDesktopWallpaperService : IDesktopWallpaperService
             return false;
         }
 
-        StringBuilder buffer = new StringBuilder(MaxWallpaperPath);
-        if (SystemParametersInfo(SpiGetDesktopWallpaper, buffer.Capacity, buffer, 0))
+        char[] buffer = new char[MaxWallpaperPath];
+        bool succeeded;
+
+        fixed (char* pointer = buffer)
         {
-            string wallpaperPath = buffer.ToString().TrimEnd('\0');
+            succeeded = SystemParametersInfo(SpiGetDesktopWallpaper, MaxWallpaperPath, pointer, 0);
+        }
+
+        if (succeeded)
+        {
+            string wallpaperPath = new string(buffer).TrimEnd('\0');
             if (TryCreateDesktopWallpaperInfo(wallpaperPath, out wallpaper))
             {
                 return true;
@@ -146,6 +154,7 @@ internal sealed class WindowsDesktopWallpaperService : IDesktopWallpaperService
         // Windows exposes the original wallpaper file directly, so there is no conversion cache to prewarm.
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool SystemParametersInfo(int uiAction, int uiParam, StringBuilder pvParam, int fWinIni);
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool SystemParametersInfo(int uiAction, int uiParam, char* pvParam, int fWinIni);
 }

@@ -230,8 +230,8 @@ namespace ShareX.ScreenCaptureLib
             Thread.Sleep(10);
         }
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmFlush();
+        [LibraryImport("dwmapi.dll")]
+        private static partial int DwmFlush();
 
         public Bitmap CaptureActiveWindowTransparent()
         {

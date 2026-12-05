@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -26,20 +26,28 @@
 using System;
 using System.Drawing;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.Marshalling;
 
 namespace ShareX.HelpersLib
 {
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    public struct MONITORINFOEX
+    // Blittable: the device name is an inline UTF-16 buffer, so source generated P/Invokes can pass it without marshalling.
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct MONITORINFOEX
     {
         public int cbSize;
         public RECT rcMonitor;
         public RECT rcWork;
         public uint dwFlags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string szDevice;
+        public fixed char szDeviceBuffer[32];
+
+        public string GetDeviceName()
+        {
+            fixed (char* buffer = szDeviceBuffer)
+            {
+                return new string(buffer);
+            }
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -257,7 +265,7 @@ namespace ShareX.HelpersLib
         public static WINDOWINFO Create()
         {
             WINDOWINFO wi = new WINDOWINFO();
-            wi.cbSize = (uint)Marshal.SizeOf<WINDOWINFO>();
+            wi.cbSize = (uint)Unsafe.SizeOf<WINDOWINFO>();
             return wi;
         }
     }
@@ -293,7 +301,7 @@ namespace ShareX.HelpersLib
         public static APPBARDATA NewAPPBARDATA()
         {
             APPBARDATA abd = new APPBARDATA();
-            abd.cbSize = Marshal.SizeOf<APPBARDATA>();
+            abd.cbSize = Unsafe.SizeOf<APPBARDATA>();
             return abd;
         }
     }
@@ -351,7 +359,7 @@ namespace ShareX.HelpersLib
         /// <summary>
         /// A structure that receives the screen coordinates of the cursor.
         /// </summary>
-        public Point ptScreenPos;
+        public POINT ptScreenPos;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -360,7 +368,7 @@ namespace ShareX.HelpersLib
         /// <summary>
         /// Specifies whether this structure defines an icon or a cursor. A value of TRUE specifies an icon; FALSE specifies a cursor.
         /// </summary>
-        public bool fIcon;
+        public int fIcon;
 
         /// <summary>
         /// The x-coordinate of a cursor's hot spot. If this structure defines an icon, the hot spot is always in the center of the icon, and this member is ignored.
@@ -672,7 +680,7 @@ namespace ShareX.HelpersLib
 
         public BITMAPINFOHEADER(int width, int height, ushort bpp)
         {
-            biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>();
+            biSize = (uint)Unsafe.SizeOf<BITMAPINFOHEADER>();
             biPlanes = 1;
             biCompression = BI_COMPRESSION.BI_RGB;
             biWidth = width;
@@ -816,13 +824,13 @@ namespace ShareX.HelpersLib
         public int bInheritHandle;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential)]
     public struct STARTUPINFO
     {
         public int cb;
-        public string lpReserved;
-        public string lpDesktop;
-        public string lpTitle;
+        public IntPtr lpReserved;
+        public IntPtr lpDesktop;
+        public IntPtr lpTitle;
         public int dwX;
         public int dwY;
         public int dwXSize;
@@ -848,17 +856,15 @@ namespace ShareX.HelpersLib
         public int dwThreadId;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    public struct SHFILEINFO
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct SHFILEINFO
     {
         public const int NAMESIZE = 80;
         public IntPtr hIcon;
         public int iIcon;
         public uint dwAttributes;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
-        public string szDisplayName;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
-        public string szTypeName;
+        public fixed char szDisplayName[260];
+        public fixed char szTypeName[80];
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -891,100 +897,6 @@ namespace ShareX.HelpersLib
         public int Unused1;
         public int Unused2;
         public RECT rcImage;
-    }
-
-    // Source generated COM interface instead of [ComImport]: built-in COM interop is not available under NativeAOT
-    // (BuiltInComInteropSupport=false). Vtable order must match commoncontrols.h; IImageList parameters are passed as raw pointers.
-    [GeneratedComInterface]
-    [Guid("46EB5926-582E-4017-9FDF-E8998DAA0950")]
-    public partial interface IImageList
-    {
-        [PreserveSig]
-        int Add(IntPtr hbmImage, IntPtr hbmMask, ref int pi);
-
-        [PreserveSig]
-        int ReplaceIcon(int i, IntPtr hicon, ref int pi);
-
-        [PreserveSig]
-        int SetOverlayImage(int iImage, int iOverlay);
-
-        [PreserveSig]
-        int Replace(int i, IntPtr hbmImage, IntPtr hbmMask);
-
-        [PreserveSig]
-        int AddMasked(IntPtr hbmImage, int crMask, ref int pi);
-
-        [PreserveSig]
-        int Draw(ref IMAGELISTDRAWPARAMS pimldp);
-
-        [PreserveSig]
-        int Remove(int i);
-
-        [PreserveSig]
-        int GetIcon(int i, int flags, ref IntPtr picon);
-
-        [PreserveSig]
-        int GetImageInfo(int i, ref IMAGEINFO pImageInfo);
-
-        [PreserveSig]
-        int Copy(int iDst, IntPtr punkSrc, int iSrc, int uFlags);
-
-        [PreserveSig]
-        int Merge(int i1, IntPtr punk2, int i2, int dx, int dy, ref Guid riid, ref IntPtr ppv);
-
-        [PreserveSig]
-        int Clone(ref Guid riid, ref IntPtr ppv);
-
-        [PreserveSig]
-        int GetImageRect(int i, ref RECT prc);
-
-        [PreserveSig]
-        int GetIconSize(ref int cx, ref int cy);
-
-        [PreserveSig]
-        int SetIconSize(int cx, int cy);
-
-        [PreserveSig]
-        int GetImageCount(ref int pi);
-
-        [PreserveSig]
-        int SetImageCount(int uNewCount);
-
-        [PreserveSig]
-        int SetBkColor(int clrBk, ref int pclr);
-
-        [PreserveSig]
-        int GetBkColor(ref int pclr);
-
-        [PreserveSig]
-        int BeginDrag(int iTrack, int dxHotspot, int dyHotspot);
-
-        [PreserveSig]
-        int EndDrag();
-
-        [PreserveSig]
-        int DragEnter(IntPtr hwndLock, int x, int y);
-
-        [PreserveSig]
-        int DragLeave(IntPtr hwndLock);
-
-        [PreserveSig]
-        int DragMove(int x, int y);
-
-        [PreserveSig]
-        int SetDragCursorImage(IntPtr punk, int iDrag, int dxHotspot, int dyHotspot);
-
-        [PreserveSig]
-        int DragShowNolock(int fShow);
-
-        [PreserveSig]
-        int GetDragImage(ref POINT ppt, ref POINT pptHotspot, ref Guid riid, ref IntPtr ppv);
-
-        [PreserveSig]
-        int GetItemFlags(int i, ref int dwFlags);
-
-        [PreserveSig]
-        int GetOverlayImage(int iOverlay, ref int piIndex);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -1023,12 +935,4 @@ namespace ShareX.HelpersLib
         public uint wPeriodMax;
     }
 
-    // Source generated COM interface instead of [ComImport]: built-in COM interop is not available under NativeAOT.
-    // Without [PreserveSig] a failing HRESULT is thrown as an exception, same as the previous built-in interop behavior.
-    [GeneratedComInterface]
-    [Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
-    public partial interface IShellItemImageFactory
-    {
-        void GetImage(SIZE size, SIIGBF flags, out IntPtr phbm);
-    }
 }

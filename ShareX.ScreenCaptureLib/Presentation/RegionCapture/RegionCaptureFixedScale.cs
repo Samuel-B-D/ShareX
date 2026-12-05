@@ -59,7 +59,7 @@ internal static unsafe partial class RegionCaptureFixedScale
         {
             Rect rect = new() { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom };
             IntPtr monitor = MonitorFromRect(ref rect, MonitorDefaultToNearest);
-            MonitorInfo info = new() { Size = Marshal.SizeOf<MonitorInfo>() };
+            MonitorInfo info = new() { Size = Unsafe.SizeOf<MonitorInfo>() };
 
             if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info))
             {

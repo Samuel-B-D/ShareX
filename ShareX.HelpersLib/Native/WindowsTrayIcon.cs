@@ -27,12 +27,13 @@ using SkiaSharp;
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
 
 /// <summary>Windows notification-area transport with all mouse buttons preserved.</summary>
-public sealed class WindowsTrayIcon : IDisposable
+public sealed partial class WindowsTrayIcon : IDisposable
 {
     private const int CallbackMessage = 0x8000 + 107;
     private readonly IHotkeyHost host;
@@ -86,14 +87,14 @@ public sealed class WindowsTrayIcon : IDisposable
         if (!visible && !added) return;
         NotifyIconData data = new()
         {
-            Size = (uint)Marshal.SizeOf<NotifyIconData>(),
+            Size = (uint)Unsafe.SizeOf<NotifyIconData>(),
             Window = host.Handle,
             Id = 1,
             Flags = 1 | 2 | 4, // NIF_MESSAGE | NIF_ICON | NIF_TIP
             CallbackMessage = CallbackMessage,
             Icon = icon,
-            ToolTip = toolTipText ?? string.Empty
         };
+        data.SetToolTip(toolTipText);
         if (!visible)
         {
             ShellNotifyIcon(2, ref data); // NIM_DELETE
@@ -133,31 +134,42 @@ public sealed class WindowsTrayIcon : IDisposable
         icon = IntPtr.Zero;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct NotifyIconData
+    // Blittable: the text fields are inline UTF-16 buffers so the struct can go through a source generated P/Invoke.
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct NotifyIconData
     {
         public uint Size;
         public IntPtr Window;
         public uint Id, Flags, CallbackMessage;
         public IntPtr Icon;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string ToolTip;
+        private fixed char toolTip[128];
         public uint State, StateMask;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string Info;
+        private fixed char info[256];
         public uint Version;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string InfoTitle;
+        private fixed char infoTitle[64];
         public uint InfoFlags;
         public Guid Guid;
         public IntPtr BalloonIcon;
+
+        public void SetToolTip(string text)
+        {
+            fixed (char* destination = toolTip)
+            {
+                // Keep one character for the terminating null.
+                ReadOnlySpan<char> source = text.AsSpan(0, Math.Min(text?.Length ?? 0, 127));
+                source.CopyTo(new Span<char>(destination, 128));
+                destination[source.Length] = '\0';
+            }
+        }
     }
 
-    [DllImport("shell32.dll", EntryPoint = "Shell_NotifyIconW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [LibraryImport("shell32.dll", EntryPoint = "Shell_NotifyIconW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ShellNotifyIcon(uint message, ref NotifyIconData data);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern uint RegisterWindowMessage(string message);
-    [DllImport("user32.dll")]
-    private static extern uint GetDoubleClickTime();
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr CreateIconFromResourceEx(byte[] bits, uint size, [MarshalAs(UnmanagedType.Bool)] bool icon,
-        uint version, int width, int height, uint flags);
+    private static partial bool ShellNotifyIcon(uint message, ref NotifyIconData data);
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint RegisterWindowMessage(string message);
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDoubleClickTime();
+    [LibraryImport("user32.dll", SetLastError = true)]
+    private static partial IntPtr CreateIconFromResourceEx(byte[] bits, uint size, [MarshalAs(UnmanagedType.Bool)] bool icon, uint version, int width, int height, uint flags);
 }

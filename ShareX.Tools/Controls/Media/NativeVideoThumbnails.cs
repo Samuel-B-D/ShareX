@@ -32,7 +32,7 @@ using Vortice.MediaFoundation;
 namespace ShareX.Tools;
 
 /// <summary>Uses one native decoder for a sparse filmstrip, independently of the playback engine.</summary>
-internal static class NativeVideoThumbnails
+internal static partial class NativeVideoThumbnails
 {
     public static Task<IReadOnlyList<VideoTrimmerThumbnail>> CreateAsync(string path, double duration, CancellationToken token) =>
         Task.Run<IReadOnlyList<VideoTrimmerThumbnail>>(() =>
@@ -143,8 +143,8 @@ internal static class NativeVideoThumbnails
         catch { bitmap.Dispose(); throw; }
     }
 
-    [DllImport("ole32.dll")]
-    private static extern int CoInitializeEx(nint reserved, uint flags);
-    [DllImport("ole32.dll")]
-    private static extern void CoUninitialize();
+    [LibraryImport("ole32.dll")]
+    private static partial int CoInitializeEx(nint reserved, uint flags);
+    [LibraryImport("ole32.dll")]
+    private static partial void CoUninitialize();
 }

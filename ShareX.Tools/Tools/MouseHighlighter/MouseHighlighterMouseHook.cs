@@ -30,7 +30,7 @@ using System.Runtime.InteropServices;
 
 namespace ShareX.Tools;
 
-internal sealed class MouseHighlighterMouseHook : IDisposable
+internal sealed partial class MouseHighlighterMouseHook : IDisposable
 {
     private readonly HookProc _callback;
     private readonly MouseHighlighterInputBuffer _input;
@@ -136,8 +136,8 @@ internal sealed class MouseHighlighterMouseHook : IDisposable
         }
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, HookProc callback, IntPtr module, uint threadId);
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowsHookExW", SetLastError = true)]
+    private static partial IntPtr SetWindowsHookEx(int idHook, HookProc callback, IntPtr module, uint threadId);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeMessage
@@ -147,28 +147,29 @@ internal sealed class MouseHighlighterMouseHook : IDisposable
         public IntPtr WParam;
         public IntPtr LParam;
         public uint Time;
-        public POINT Position;
+        public int PositionX, PositionY;
         public uint Private;
     }
 
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
+    [LibraryImport("kernel32.dll")]
+    [SuppressGCTransition]
+    private static partial uint GetCurrentThreadId();
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern int GetMessage(out NativeMessage message, IntPtr window, uint min, uint max);
+    [LibraryImport("user32.dll", EntryPoint = "GetMessageW", SetLastError = true)]
+    private static partial int GetMessage(out NativeMessage message, IntPtr window, uint min, uint max);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [LibraryImport("user32.dll", EntryPoint = "PeekMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool PeekMessage(out NativeMessage message, IntPtr window, uint min, uint max, uint remove);
+    private static partial bool PeekMessage(out NativeMessage message, IntPtr window, uint min, uint max, uint remove);
 
-    [DllImport("user32.dll", SetLastError = true)]
+    [LibraryImport("user32.dll", EntryPoint = "PostThreadMessageW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool PostThreadMessage(uint threadId, uint message, IntPtr wParam, IntPtr lParam);
+    private static partial bool PostThreadMessage(uint threadId, uint message, IntPtr wParam, IntPtr lParam);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool TranslateMessage(ref NativeMessage message);
+    private static partial bool TranslateMessage(ref NativeMessage message);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr DispatchMessage(ref NativeMessage message);
+    [LibraryImport("user32.dll", EntryPoint = "DispatchMessageW")]
+    private static partial IntPtr DispatchMessage(ref NativeMessage message);
 }

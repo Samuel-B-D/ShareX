@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -24,10 +24,11 @@
 #endregion License Information (GPL v3)
 
 using System;
+using System.Buffers;
 using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.Marshalling;
 using System.Text;
 
 namespace ShareX.HelpersLib
@@ -43,8 +44,8 @@ namespace ShareX.HelpersLib
             }
 
             MONITORINFOEX info = new MONITORINFOEX();
-            info.cbSize = Marshal.SizeOf<MONITORINFOEX>();
-            return GetMonitorInfo(monitorHandle, ref info) ? info.szDevice : null;
+            info.cbSize = Unsafe.SizeOf<MONITORINFOEX>();
+            return GetMonitorInfo(monitorHandle, ref info) ? info.GetDeviceName() : null;
         }
 
         public static string GetForegroundWindowText()
@@ -53,7 +54,7 @@ namespace ShareX.HelpersLib
             return GetWindowText(handle);
         }
 
-        public static string GetWindowText(IntPtr handle)
+        public static unsafe string GetWindowText(IntPtr handle)
         {
             if (handle.ToInt32() > 0)
             {
@@ -63,11 +64,28 @@ namespace ShareX.HelpersLib
 
                     if (length > 0)
                     {
-                        StringBuilder sb = new StringBuilder(length + 1);
+                        int capacity = length + 1;
+                        char[] rented = null;
+                        Span<char> buffer = capacity <= 256 ? stackalloc char[256] : (rented = ArrayPool<char>.Shared.Rent(capacity));
 
-                        if (GetWindowText(handle, sb, sb.Capacity) > 0)
+                        try
                         {
-                            return sb.ToString();
+                            fixed (char* pointer = buffer)
+                            {
+                                int copied = GetWindowText(handle, pointer, capacity);
+
+                                if (copied > 0)
+                                {
+                                    return new string(pointer, 0, copied);
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            if (rented != null)
+                            {
+                                ArrayPool<char>.Shared.Return(rented);
+                            }
                         }
                     }
                 }
@@ -116,15 +134,16 @@ namespace ShareX.HelpersLib
             return null;
         }
 
-        public static string GetClassName(IntPtr handle)
+        public static unsafe string GetClassName(IntPtr handle)
         {
             if (handle.ToInt32() > 0)
             {
-                StringBuilder sb = new StringBuilder(256);
+                char* buffer = stackalloc char[256];
+                int copied = GetClassName(handle, buffer, 256);
 
-                if (GetClassName(handle, sb, sb.Capacity) > 0)
+                if (copied > 0)
                 {
-                    return sb.ToString();
+                    return new string(buffer, 0, copied);
                 }
             }
 
@@ -231,12 +250,12 @@ namespace ShareX.HelpersLib
 
         public static bool IsDWMEnabled()
         {
-            return Helpers.IsWindowsVistaOrGreater() && DwmIsCompositionEnabled();
+            return Helpers.IsWindowsVistaOrGreater() && DwmIsCompositionEnabled(out bool enabled) == 0 && enabled;
         }
 
         public static bool GetExtendedFrameBounds(IntPtr handle, out Rectangle rectangle)
         {
-            int result = DwmGetWindowAttribute(handle, (int)DWMWINDOWATTRIBUTE.DWMWA_EXTENDED_FRAME_BOUNDS, out RECT rect, Marshal.SizeOf<RECT>());
+            int result = DwmGetWindowAttribute(handle, (int)DWMWINDOWATTRIBUTE.DWMWA_EXTENDED_FRAME_BOUNDS, out RECT rect, Unsafe.SizeOf<RECT>());
             rectangle = rect;
             return result == 0;
         }
@@ -279,9 +298,9 @@ namespace ShareX.HelpersLib
         public static Rectangle GetClientRect(IntPtr handle)
         {
             GetClientRect(handle, out RECT rect);
-            Point position = rect.Location;
+            POINT position = new POINT(rect.Left, rect.Top);
             ClientToScreen(handle, ref position);
-            return new Rectangle(position, rect.Size);
+            return new Rectangle((Point)position, rect.Size);
         }
 
         public static Rectangle MaximizedWindowFix(IntPtr handle, Rectangle windowRect)
@@ -387,7 +406,7 @@ namespace ShareX.HelpersLib
         public static void RestoreWindow(IntPtr handle)
         {
             WINDOWPLACEMENT wp = new WINDOWPLACEMENT();
-            wp.length = Marshal.SizeOf(wp);
+            wp.length = Unsafe.SizeOf<WINDOWPLACEMENT>();
 
             if (GetWindowPlacement(handle, ref wp))
             {
@@ -404,87 +423,10 @@ namespace ShareX.HelpersLib
             }
         }
 
-        /// <summary>
-        /// Version of <see cref="AVISaveOptions(IntPtr, int, int, IntPtr[], IntPtr[])"/> for one stream only.
-        /// </summary>
-        ///
-        /// <param name="stream">Stream to configure.</param>
-        /// <param name="options">Stream options.</param>
-        ///
-        /// <returns>Returns TRUE if the user pressed OK, FALSE for CANCEL, or an error otherwise.</returns>
-        public static int AVISaveOptions(IntPtr stream, ref AVICOMPRESSOPTIONS options, IntPtr parentWindow)
-        {
-            IntPtr[] streams = new IntPtr[1];
-            IntPtr[] infPtrs = new IntPtr[1];
-
-            // alloc unmanaged memory
-            IntPtr mem = Marshal.AllocHGlobal(Marshal.SizeOf<AVICOMPRESSOPTIONS>());
-
-            // copy from managed structure to unmanaged memory
-            Marshal.StructureToPtr(options, mem, false);
-
-            streams[0] = stream;
-            infPtrs[0] = mem;
-
-            // show dialog with a list of available compresors and configuration
-            int ret = AVISaveOptions(parentWindow, 0, 1, streams, infPtrs);
-
-            // copy from unmanaged memory to managed structure
-            options = Marshal.PtrToStructure<AVICOMPRESSOPTIONS>(mem);
-
-            // free AVI compression options
-            AVISaveOptionsFree(1, infPtrs);
-
-            // clear it, because the information already freed by AVISaveOptionsFree
-            options.format = 0;
-            options.parameters = 0;
-
-            // free unmanaged memory
-            Marshal.FreeHGlobal(mem);
-
-            return ret;
-        }
-
-        /// <summary>
-        /// .NET replacement of mmioFOURCC macros. Converts four characters to code.
-        /// </summary>
-        ///
-        /// <param name="str">Four characters string.</param>
-        ///
-        /// <returns>Returns the code created from provided characters.</returns>
-        public static int mmioFOURCC(string str)
-        {
-            return (
-                (byte)(str[0]) |
-                ((byte)(str[1]) << 8) |
-                ((byte)(str[2]) << 16) |
-                ((byte)(str[3]) << 24));
-        }
-
-        /// <summary>
-        /// Inverse to <see cref="mmioFOURCC"/>. Converts code to fout characters string.
-        /// </summary>
-        ///
-        /// <param name="code">Code to convert.</param>
-        ///
-        /// <returns>Returns four characters string.</returns>
-        public static string decode_mmioFOURCC(int code)
-        {
-            char[] chs = new char[4];
-
-            for (int i = 0; i < 4; i++)
-            {
-                chs[i] = (char)(byte)((code >> (i << 3)) & 0xFF);
-                if (!char.IsLetterOrDigit(chs[i]))
-                    chs[i] = ' ';
-            }
-            return new string(chs);
-        }
-
         public static bool FlashWindowEx(IntPtr handle, uint flashCount = uint.MaxValue)
         {
             FLASHWINFO fInfo = new FLASHWINFO();
-            fInfo.cbSize = Convert.ToUInt32(Marshal.SizeOf(fInfo));
+            fInfo.cbSize = Convert.ToUInt32(Unsafe.SizeOf<FLASHWINFO>());
             fInfo.hwnd = handle;
             fInfo.dwFlags = (uint)FlashWindow.FLASHW_ALL | (uint)FlashWindow.FLASHW_TIMERNOFG;
             fInfo.uCount = flashCount;
@@ -507,16 +449,22 @@ namespace ShareX.HelpersLib
             }
         }
 
-        public static bool CreateProcess(string path, string arguments, CreateProcessFlags flags = CreateProcessFlags.NORMAL_PRIORITY_CLASS)
+        public static unsafe bool CreateProcess(string path, string arguments, CreateProcessFlags flags = CreateProcessFlags.NORMAL_PRIORITY_CLASS)
         {
             //PROCESS_INFORMATION pInfo = new PROCESS_INFORMATION();
             STARTUPINFO sInfo = new STARTUPINFO();
             SECURITY_ATTRIBUTES pSec = new SECURITY_ATTRIBUTES();
             SECURITY_ATTRIBUTES tSec = new SECURITY_ATTRIBUTES();
-            pSec.nLength = Marshal.SizeOf(pSec);
-            tSec.nLength = Marshal.SizeOf(tSec);
+            pSec.nLength = Unsafe.SizeOf<SECURITY_ATTRIBUTES>();
+            tSec.nLength = Unsafe.SizeOf<SECURITY_ATTRIBUTES>();
 
-            return CreateProcess(path, $"\"{path}\" {arguments}", ref pSec, ref tSec, false, (uint)flags, IntPtr.Zero, null, ref sInfo, out _);
+            // CreateProcessW may modify the command line, so give it a private writable copy.
+            char[] commandLine = $"\"{path}\" {arguments}\0".ToCharArray();
+
+            fixed (char* commandLinePointer = commandLine)
+            {
+                return CreateProcess(path, commandLinePointer, ref pSec, ref tSec, false, (uint)flags, IntPtr.Zero, null, ref sInfo, out _);
+            }
         }
 
         public static Icon GetFileIcon(string filePath, bool isSmallIcon)
@@ -534,53 +482,35 @@ namespace ShareX.HelpersLib
                 flags |= SHGFI.LargeIcon;
             }
 
-            SHGetFileInfo(filePath, 0, ref shfi, (uint)Marshal.SizeOf(shfi), (uint)flags);
+            SHGetFileInfo(filePath, 0, ref shfi, (uint)Unsafe.SizeOf<SHFILEINFO>(), (uint)flags);
 
             Icon icon = (Icon)Icon.FromHandle(shfi.hIcon).Clone();
             DestroyIcon(shfi.hIcon);
             return icon;
         }
 
-        public static Icon GetJumboFileIcon(string filePath, bool jumboSize = true)
+        private static readonly Guid IID_IShellItemImageFactory = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
+
+        public static unsafe SkiaSharp.SKBitmap GetFileThumbnail(string filePath, Size thumbnailSize)
         {
-            SHFILEINFO shfi = new SHFILEINFO();
-
-            SHGFI flags = SHGFI.SysIconIndex | SHGFI.UseFileAttributes;
-            SHGetFileInfo(filePath, 0, ref shfi, (uint)Marshal.SizeOf(shfi), (uint)flags);
-
-            Guid guil = new Guid(NativeConstants.IID_IImageList2);
-
-            Marshal.ThrowExceptionForHR(SHGetImageList(jumboSize ? NativeConstants.SHIL_JUMBO : NativeConstants.SHIL_EXTRALARGE, guil, out IntPtr pImageList));
-            IImageList spiml = WrapComPointer<IImageList>(pImageList);
-            IntPtr hIcon = IntPtr.Zero;
-
-            try
-            {
-                spiml.GetIcon(shfi.iIcon, NativeConstants.ILD_TRANSPARENT | NativeConstants.ILD_IMAGE, ref hIcon);
-            }
-            finally
-            {
-                ((ComObject)(object)spiml).FinalRelease();
-            }
-
-            Icon icon = (Icon)Icon.FromHandle(hIcon).Clone();
-            DestroyIcon(hIcon);
-            return icon;
-        }
-
-        public static SkiaSharp.SKBitmap GetFileThumbnail(string filePath, Size thumbnailSize)
-        {
-            Guid guid = typeof(IShellItemImageFactory).GUID;
-            IShellItemImageFactory imageFactory = null;
+            // IShellItemImageFactory through its raw vtable (no built-in COM interop):
+            // IUnknown is slots 0-2 and GetImage is slot 3.
+            void* imageFactory = null;
             IntPtr hbitmap = IntPtr.Zero;
 
             try
             {
-                Marshal.ThrowExceptionForHR(SHCreateItemFromParsingName(filePath, IntPtr.Zero, guid, out IntPtr pImageFactory));
-                imageFactory = WrapComPointer<IShellItemImageFactory>(pImageFactory);
+                Guid iid = IID_IShellItemImageFactory;
+
+                if (SHCreateItemFromParsingName(filePath, null, &iid, &imageFactory) < 0 || imageFactory == null)
+                {
+                    return null;
+                }
+
                 SIZE size = new SIZE(thumbnailSize.Width, thumbnailSize.Height);
-                imageFactory.GetImage(size, SIIGBF.SIIGBF_RESIZETOFIT, out hbitmap);
-                return hbitmap != IntPtr.Zero ? WindowsImageInterop.FromHBitmap(hbitmap) : null;
+                void** vtable = *(void***)imageFactory;
+                int hr = ((delegate* unmanaged[Stdcall]<void*, SIZE, SIIGBF, IntPtr*, int>)vtable[3])(imageFactory, size, SIIGBF.SIIGBF_RESIZETOFIT, &hbitmap);
+                return hr >= 0 && hbitmap != IntPtr.Zero ? WindowsImageInterop.FromHBitmap(hbitmap) : null;
             }
             finally
             {
@@ -589,27 +519,11 @@ namespace ShareX.HelpersLib
                     DeleteObject(hbitmap);
                 }
 
-                if ((object)imageFactory is ComObject comObject)
+                if (imageFactory != null)
                 {
-                    comObject.FinalRelease();
+                    void** vtable = *(void***)imageFactory;
+                    ((delegate* unmanaged[Stdcall]<void*, uint>)vtable[2])(imageFactory);
                 }
-            }
-        }
-
-        private static readonly StrategyBasedComWrappers comWrappers = new StrategyBasedComWrappers();
-
-        /// <summary>
-        /// Wraps a raw COM pointer in a source generated COM object and releases the caller's reference to the pointer.
-        /// </summary>
-        private static T WrapComPointer<T>(IntPtr pointer) where T : class
-        {
-            try
-            {
-                return (T)comWrappers.GetOrCreateObjectForComInstance(pointer, CreateObjectFlags.UniqueInstance);
-            }
-            finally
-            {
-                Marshal.Release(pointer);
             }
         }
 

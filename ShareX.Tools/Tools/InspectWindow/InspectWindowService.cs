@@ -56,14 +56,14 @@ public sealed class InspectWindowListItem : IDisposable
     public override string ToString() => Title;
 }
 
-public static class InspectWindowService
+public static partial class InspectWindowService
 {
     private const uint GA_ROOT = 2;
     private static readonly string[] IgnoredClasses = ["Progman", "Button"];
 
     public static IntPtr GetWindowAtPoint(int x, int y, bool topLevel)
     {
-        IntPtr handle = WindowFromPoint(new POINT(x, y));
+        IntPtr handle = WindowFromPoint(new NativePoint { X = x, Y = y });
         return topLevel && handle != IntPtr.Zero ? GetAncestor(handle, GA_ROOT) : handle;
     }
 
@@ -146,9 +146,16 @@ public static class InspectWindowService
         }
     }
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr WindowFromPoint(POINT point);
+    // Local blittable copy: source generated P/Invokes only accept structs declared in the same assembly.
+    private struct NativePoint
+    {
+        public int X, Y;
+    }
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr WindowFromPoint(NativePoint point);
+
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial IntPtr GetAncestor(IntPtr handle, uint flags);
 }

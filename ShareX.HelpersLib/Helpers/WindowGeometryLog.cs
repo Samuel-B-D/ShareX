@@ -38,7 +38,7 @@ namespace ShareX.HelpersLib;
 /// Remembers where the last few capture overlays actually opened, so display diagnostics can compare the window Windows
 /// created with the one ShareX asked for. Mixed scaling, app bars and odd monitor arrangements show up as a difference.
 /// </summary>
-public static class WindowGeometryLog
+public static partial class WindowGeometryLog
 {
     private const int MaximumEntries = 10;
     private static readonly List<WindowGeometryEntry> entries = new();
@@ -193,23 +193,28 @@ public static class WindowGeometryLog
 
     private const uint MonitorDefaultToNearest = 2;
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+    private static partial bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ClientToScreen(IntPtr hWnd, ref NativePoint point);
+    private static partial bool ClientToScreen(IntPtr hWnd, ref NativePoint point);
 
-    [DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(IntPtr hWnd);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial uint GetDpiForWindow(IntPtr hWnd);
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out NativePoint point);
+    private static partial bool GetCursorPos(out NativePoint point);
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect

@@ -26,18 +26,19 @@
 using ShareX.AvaloniaUI.Integration;
 using System;
 using System.Drawing.Printing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
 
 // Native printer selection is separate from the Avalonia UI and Skia page rendering.
-internal static class WindowsPrintDialog
+internal static partial class WindowsPrintDialog
 {
     public static bool Show(PrintDocument document) => DesktopServices.Run(() =>
     {
         PrintDialogData data = new()
         {
-            Size = (uint)Marshal.SizeOf<PrintDialogData>(),
+            Size = (uint)Unsafe.SizeOf<PrintDialogData>(),
             Owner = DesktopServices.GetWindow().TryGetPlatformHandle()?.Handle ?? IntPtr.Zero,
             Flags = 0x100 | 0x4 | 0x8 | 0x40000 | 0x800000, // PD_RETURNDC | PD_NOSELECTION | PD_NOPAGENUMS | PD_USEDEVMODECOPIESANDCOLLATE | PD_NOCURRENTPAGE
             MinPage = 1,
@@ -85,8 +86,8 @@ internal static class WindowsPrintDialog
         public IntPtr PropertyPages;
         public uint StartPage, ResultAction;
     }
-    [DllImport("comdlg32.dll", EntryPoint = "PrintDlgExW", CharSet = CharSet.Unicode)]
-    private static extern int PrintDlgEx(ref PrintDialogData data);
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr GlobalFree(IntPtr memory);
+    [LibraryImport("comdlg32.dll", EntryPoint = "PrintDlgExW")]
+    private static partial int PrintDlgEx(ref PrintDialogData data);
+    [LibraryImport("kernel32.dll")]
+    private static partial IntPtr GlobalFree(IntPtr memory);
 }

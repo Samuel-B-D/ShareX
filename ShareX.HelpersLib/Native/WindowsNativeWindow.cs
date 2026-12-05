@@ -28,15 +28,14 @@ using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
 
 /// <summary>Windows transport for native overlays; rendering is supplied by Skia.</summary>
-public sealed class WindowsNativeWindow : IDisposable
+public sealed partial class WindowsNativeWindow : IDisposable
 {
-    private delegate IntPtr WindowProcedure(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-    private static readonly WindowProcedure Procedure = Dispatch;
     private static readonly ConcurrentDictionary<IntPtr, WindowsNativeWindow> Windows = new();
     private static readonly Lazy<ushort> WindowClass = new(RegisterWindowClass);
     private const string ClassName = "ShareX.NativeOverlay";
@@ -54,20 +53,26 @@ public sealed class WindowsNativeWindow : IDisposable
         Windows.TryAdd(Handle, this);
     }
 
-    private static ushort RegisterWindowClass()
+    private static unsafe ushort RegisterWindowClass()
     {
         WindowClassInfo info = new()
         {
-            Size = (uint)Marshal.SizeOf<WindowClassInfo>(),
-            Procedure = Marshal.GetFunctionPointerForDelegate(Procedure),
-            Instance = NativeMethods.GetModuleHandle(null),
-            ClassName = ClassName
+            Size = (uint)Unsafe.SizeOf<WindowClassInfo>(),
+            Procedure = (IntPtr)(delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, IntPtr, IntPtr>)&Dispatch,
+            Instance = NativeMethods.GetModuleHandle(null)
         };
-        ushort result = RegisterClassEx(ref info);
+        ushort result;
+        fixed (char* className = ClassName)
+        {
+            // The system copies the class name during registration, so it only has to stay valid for the call.
+            info.ClassName = (IntPtr)className;
+            result = RegisterClassEx(ref info);
+        }
         if (result == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
         return result;
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static IntPtr Dispatch(IntPtr handle, uint message, IntPtr wParam, IntPtr lParam)
     {
         if (Windows.TryGetValue(handle, out WindowsNativeWindow window))
@@ -120,29 +125,27 @@ public sealed class WindowsNativeWindow : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential)]
     private struct WindowClassInfo
     {
         public uint Size, Style;
         public IntPtr Procedure;
         public int ClassExtra, WindowExtra;
         public IntPtr Instance, Icon, Cursor, Background;
-        public string MenuName, ClassName;
+        public IntPtr MenuName, ClassName;
         public IntPtr SmallIcon;
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern ushort RegisterClassEx(ref WindowClassInfo info);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr CreateWindowEx(uint extendedStyle, string className, string title, uint style,
-        int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr parameter);
-    [DllImport("user32.dll", SetLastError = true)]
+    [LibraryImport("user32.dll", EntryPoint = "RegisterClassExW", SetLastError = true)]
+    private static partial ushort RegisterClassEx(ref WindowClassInfo info);
+    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    private static partial IntPtr CreateWindowEx(uint extendedStyle, string className, string title, uint style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr parameter);
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyWindow(IntPtr window);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr DefWindowProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-    [DllImport("user32.dll", SetLastError = true)]
+    private static partial bool DestroyWindow(IntPtr window);
+    [LibraryImport("user32.dll", EntryPoint = "DefWindowProcW")]
+    private static partial IntPtr DefWindowProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UpdateLayeredWindow(IntPtr window, IntPtr destinationDc, ref POINT destination,
-        ref SIZE size, IntPtr sourceDc, ref POINT source, uint colorKey, ref BLENDFUNCTION blend, uint flags);
+    private static partial bool UpdateLayeredWindow(IntPtr window, IntPtr destinationDc, ref POINT destination, ref SIZE size, IntPtr sourceDc, ref POINT source, uint colorKey, ref BLENDFUNCTION blend, uint flags);
 }

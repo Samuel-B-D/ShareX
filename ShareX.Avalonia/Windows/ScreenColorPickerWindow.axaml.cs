@@ -32,6 +32,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using ShareX.AvaloniaUI.Input;
 using ShareX.AvaloniaUI.Theming;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.AvaloniaUI.Windows
@@ -295,7 +296,7 @@ namespace ShareX.AvaloniaUI.Windows
                 {
                     Header = new BitmapInfoHeader
                     {
-                        Size = (uint)Marshal.SizeOf<BitmapInfoHeader>(),
+                        Size = (uint)Unsafe.SizeOf<BitmapInfoHeader>(),
                         Width = MagnifierPixelCount,
                         Height = -MagnifierPixelCount,
                         Planes = 1,
@@ -457,38 +458,39 @@ namespace ShareX.AvaloniaUI.Windows
             public uint Colors;
         }
 
-        [DllImport("user32.dll")]
+        [LibraryImport("user32.dll")]
+        [SuppressGCTransition]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
+        private static partial bool GetCursorPos(out NativePoint point);
 
-        [DllImport("user32.dll")]
-        private static extern nint GetDC(nint windowHandle);
+        [LibraryImport("user32.dll")]
+        private static partial nint GetDC(nint windowHandle);
 
-        [DllImport("user32.dll")]
-        private static extern int ReleaseDC(nint windowHandle, nint deviceContext);
+        [LibraryImport("user32.dll")]
+        private static partial int ReleaseDC(nint windowHandle, nint deviceContext);
 
-        [DllImport("gdi32.dll")]
-        private static extern uint GetPixel(nint deviceContext, int x, int y);
+        [LibraryImport("gdi32.dll")]
+        private static partial uint GetPixel(nint deviceContext, int x, int y);
 
-        [DllImport("gdi32.dll")]
-        private static extern nint CreateCompatibleDC(nint deviceContext);
+        [LibraryImport("gdi32.dll")]
+        private static partial nint CreateCompatibleDC(nint deviceContext);
 
-        [DllImport("gdi32.dll")]
-        private static extern bool DeleteDC(nint deviceContext);
-
-        [DllImport("gdi32.dll")]
-        private static extern nint CreateDIBSection(nint deviceContext, ref BitmapInfo bitmapInfo,
-            uint usage, out nint bits, nint section, uint offset);
-
-        [DllImport("gdi32.dll")]
-        private static extern nint SelectObject(nint deviceContext, nint graphicsObject);
-
-        [DllImport("gdi32.dll")]
-        private static extern bool DeleteObject(nint graphicsObject);
-
-        [DllImport("gdi32.dll")]
+        [LibraryImport("gdi32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool BitBlt(nint destinationDc, int x, int y, int width, int height,
-            nint sourceDc, int sourceX, int sourceY, uint rasterOperation);
+        private static partial bool DeleteDC(nint deviceContext);
+
+        [LibraryImport("gdi32.dll")]
+        private static partial nint CreateDIBSection(nint deviceContext, ref BitmapInfo bitmapInfo, uint usage, out nint bits, nint section, uint offset);
+
+        [LibraryImport("gdi32.dll")]
+        private static partial nint SelectObject(nint deviceContext, nint graphicsObject);
+
+        [LibraryImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool DeleteObject(nint graphicsObject);
+
+        [LibraryImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool BitBlt(nint destinationDc, int x, int y, int width, int height, nint sourceDc, int sourceX, int sourceY, uint rasterOperation);
     }
 }

@@ -29,46 +29,48 @@ namespace ShareX.ScreenRecordingLib.Native;
 
 internal static unsafe partial class NativeMethods
 {
-    [DllImport("ole32.dll", ExactSpelling = true)]
-    public static extern HRESULT CoInitializeEx(void* reserved, COINIT flags);
+    [LibraryImport("ole32.dll")]
+    public static partial HRESULT CoInitializeEx(void* reserved, COINIT flags);
 
-    [DllImport("ole32.dll", ExactSpelling = true)]
-    public static extern void CoUninitialize();
+    [LibraryImport("ole32.dll")]
+    public static partial void CoUninitialize();
 
-    [DllImport("d3d11.dll", ExactSpelling = true)]
-    public static extern HRESULT CreateDirect3D11DeviceFromDXGIDevice(nint device, nint* inspectable);
+    [LibraryImport("d3d11.dll")]
+    public static partial HRESULT CreateDirect3D11DeviceFromDXGIDevice(nint device, nint* inspectable);
 
-    [DllImport("combase.dll", ExactSpelling = true)]
-    public static extern HRESULT WindowsCreateString(char* value, uint length, nint* result);
+    [LibraryImport("combase.dll")]
+    public static partial HRESULT WindowsCreateString(char* value, uint length, nint* result);
 
-    [DllImport("combase.dll", ExactSpelling = true)]
-    public static extern HRESULT WindowsDeleteString(nint value);
+    [LibraryImport("combase.dll")]
+    public static partial HRESULT WindowsDeleteString(nint value);
 
-    [DllImport("combase.dll", ExactSpelling = true)]
-    public static extern HRESULT RoGetActivationFactory(nint className, Guid* iid, void** factory);
+    [LibraryImport("combase.dll")]
+    public static partial HRESULT RoGetActivationFactory(nint className, Guid* iid, void** factory);
 
-    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool EnumDisplayMonitors(nint dc, RECT* clip, delegate* unmanaged[Stdcall]<nint, nint, RECT*, nint, BOOL> callback, nint state);
+    public static partial bool EnumDisplayMonitors(nint dc, RECT* clip, delegate* unmanaged[Stdcall]<nint, nint, RECT*, nint, BOOL> callback, nint state);
 
-    [DllImport("user32.dll", ExactSpelling = true)]
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool IsWindow(nint window);
+    public static partial bool IsWindow(nint window);
 
-    [DllImport("user32.dll", ExactSpelling = true)]
-    public static extern nint MonitorFromWindow(nint window, MONITOR_FROM_FLAGS flags);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    public static partial nint MonitorFromWindow(nint window, MONITOR_FROM_FLAGS flags);
 
-    [DllImport("avrt.dll", EntryPoint = "AvSetMmThreadCharacteristicsW", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern nint AvSetMmThreadCharacteristics(string taskName, ref uint taskIndex);
+    [LibraryImport("avrt.dll", EntryPoint = "AvSetMmThreadCharacteristicsW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    public static partial nint AvSetMmThreadCharacteristics(string taskName, ref uint taskIndex);
 
-    [DllImport("avrt.dll", ExactSpelling = true)]
+    [LibraryImport("avrt.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool AvRevertMmThreadCharacteristics(nint task);
+    public static partial bool AvRevertMmThreadCharacteristics(nint task);
 
-    [DllImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW", ExactSpelling = true, SetLastError = true)]
-    public static extern nint CreateWaitableTimerEx(void* attributes, char* name, uint flags, uint access);
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW", SetLastError = true)]
+    public static partial nint CreateWaitableTimerEx(void* attributes, char* name, uint flags, uint access);
 
-    [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool SetWaitableTimerEx(nint timer, long* dueTime, int period, void* completionRoutine, void* argument, void* wakeContext, uint tolerableDelay);
+    public static partial bool SetWaitableTimerEx(nint timer, long* dueTime, int period, void* completionRoutine, void* argument, void* wakeContext, uint tolerableDelay);
 }
