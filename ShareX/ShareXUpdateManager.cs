@@ -24,12 +24,19 @@
 #endregion License Information (GPL v3)
 
 using ShareX.HelpersLib;
+using System;
 
 namespace ShareX
 {
     internal class ShareXUpdateManager : GitHubUpdateManager
     {
         public UpdateChannel UpdateChannel { get; set; }
+
+        public ShareXUpdateManager()
+        {
+            // The first check once the start is over (it was at once, among the start's own work).
+            FirstUpdateCheckDelay = TimeSpan.FromSeconds(10);
+        }
 
         public override GitHubUpdateChecker CreateUpdateChecker()
         {

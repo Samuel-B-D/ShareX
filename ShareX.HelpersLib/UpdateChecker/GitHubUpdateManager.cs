@@ -35,6 +35,10 @@ namespace ShareX.HelpersLib
         public bool AllowAutoUpdate { get; set; } // ConfigureAutoUpdate function must be called after change this
         public bool AutoUpdateEnabled { get; set; } = true;
         public TimeSpan UpdateCheckInterval { get; private set; } = TimeSpan.FromHours(1);
+
+        // How long after ConfigureAutoUpdate the first check waits (the application's start does not need the network and the
+        // processor for it).
+        public TimeSpan FirstUpdateCheckDelay { get; set; } = TimeSpan.Zero;
         public string GitHubOwner { get; set; }
         public string GitHubRepo { get; set; }
         public bool IsPortable { get; set; } // If current build is portable then download URL will be opened in browser instead of downloading it
@@ -63,7 +67,7 @@ namespace ShareX.HelpersLib
                 {
                     if (updateTimer == null)
                     {
-                        updateTimer = new Timer(TimerCallback, null, TimeSpan.Zero, UpdateCheckInterval);
+                        updateTimer = new Timer(TimerCallback, null, FirstUpdateCheckDelay, UpdateCheckInterval);
                     }
                 }
                 else
