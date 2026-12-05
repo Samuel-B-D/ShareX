@@ -103,6 +103,9 @@ internal static class Program
         FileTypeRegistration.RegisterMissingExtensions();
         ApplicationDiagnostics.WriteStartupFlags();
 
+        GpuRenderer.Log = DebugHelper.WriteLine;
+        GpuRenderer.ShaderCachePath = StartupOptions.Sandbox ? null : AppPaths.ShaderCacheFilePath;
+
         DebugHelper.WriteLine("Avalonia application initializing.");
         AvaloniaBootstrapper.Initialize(args, StartApplicationAsync, ApplicationLifecycle.OnAvaloniaStopped);
         ApplicationDiagnostics.InitializeAvalonia();
@@ -114,12 +117,27 @@ internal static class Program
 
         DebugHelper.WriteLine("Avalonia application starting.");
         AvaloniaBootstrapper.Run();
+        GpuRenderer.FlushShaderCache();
 
         ApplicationLifecycle.CloseSequence();
     }
 
     private static async Task StartApplicationAsync()
     {
+        if (int.TryParse(Environment.GetEnvironmentVariable("SHAREX_GPU_LINGER"), out int lingerSeconds))
+        {
+            RenderingPolicy.Linger = TimeSpan.FromSeconds(lingerSeconds);
+        }
+
+        // SHAREX_RENDERER (Software, Gpu, Auto) overrides the setting, for measurements and diagnostics.
+        RenderingPolicy.Mode = Environment.GetEnvironmentVariable("SHAREX_RENDERER") switch
+        {
+            "Software" => GpuAccelerationMode.Never,
+            "Gpu" => GpuAccelerationMode.Always,
+            "Auto" => GpuAccelerationMode.Automatic,
+            _ => ApplicationState.Settings.GpuAcceleration
+        };
+
         ImageEditorIntegration.Initialize();
         // Create the Direct3D devices used by the fast screen capture path off the UI thread.
         ShareX.ScreenCaptureLib.Screenshot.WarmupFastCapture();

@@ -114,6 +114,7 @@ public static class RegionCaptureIntegration
                 else
                 {
                     window = new RegionCaptureWindow(request);
+                    window.HoldGpu();
                     _activeCaptureWindow = window;
                     requestAttached = true;
                     Task<AvaloniaRegionCaptureResult?> capture = window.CaptureAsync();
