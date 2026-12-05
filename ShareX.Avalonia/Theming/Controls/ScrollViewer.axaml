@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:motion="using:ShareX.AvaloniaUI.Motion"
                     x:ClassModifier="internal">
   <!-- Vendored from Avalonia 12.2.0 (Avalonia.Themes.Fluent: Controls/ScrollViewer.xaml and its brushes of Accents/FluentControlResources.xaml). MIT License, Copyright (c) AvaloniaUI OU. Resources kept to those used by ShareX. -->
   <ResourceDictionary.ThemeDictionaries>
@@ -47,12 +48,10 @@
                  Grid.Row="1"
                  Grid.Column="1"
                  Background="{DynamicResource ScrollViewerScrollBarsSeparatorBackground}"
+                 motion:FrameTransitions.Targets="Opacity"
+                 motion:FrameTransitions.Duration="0:0:0.1"
                  Opacity="0">
-            <Panel.Transitions>
-              <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
-              </Transitions>
-            </Panel.Transitions>
+            
           </Panel>
         </Grid>
       </ControlTemplate>

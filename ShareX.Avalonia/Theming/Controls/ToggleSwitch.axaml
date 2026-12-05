@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:motion="using:ShareX.AvaloniaUI.Motion"
                     x:ClassModifier="internal">
   <!-- Vendored from Avalonia 12.2.0 (Avalonia.Themes.Fluent: Controls/ToggleSwitch.xaml and its brushes of Accents/FluentControlResources.xaml). MIT License, Copyright (c) AvaloniaUI OU. Resources kept to those used by ShareX. -->
   <ResourceDictionary.ThemeDictionaries>
@@ -84,14 +85,6 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="KnobTransitions">
-      <Transitions>
-          <DoubleTransition
-              Easing="CubicEaseOut"
-              Property="Canvas.Left"
-              Duration="0:0:0.2" />
-        </Transitions>
-    </Setter>
     <Setter Property="Template">
       <ControlTemplate>
         <Grid Background="{TemplateBinding Background}" RowDefinitions="Auto,*">
@@ -175,7 +168,10 @@
                 Height="20"
                 HorizontalAlignment="Left">
 
-              <Grid x:Name="PART_MovingKnobs" Width="20" Height="20">
+              <Grid x:Name="PART_MovingKnobs" Width="20" Height="20"
+                    motion:FrameTransitions.Targets="CanvasLeft"
+                    motion:FrameTransitions.Duration="0:0:0.2"
+                    motion:FrameTransitions.EaseOut="True">
                 <Ellipse
                   x:Name="SwitchKnobOn"
                   Fill="{DynamicResource ToggleSwitchKnobFillOn}"

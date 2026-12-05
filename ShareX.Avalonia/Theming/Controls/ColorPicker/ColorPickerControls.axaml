@@ -38,13 +38,9 @@
         </VisualBrush.Visual>
       </VisualBrush>
 
-      <!-- Shared Converters -->
+      <!-- Shared Converters (the corner radius filter ones are in Resources.axaml) -->
       <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
       <converters:ToBrushConverter x:Key="ToBrushConverter" />
-      <converters:CornerRadiusFilterConverter x:Key="LeftCornerRadiusFilterConverter" Filter="TopLeft, BottomLeft"/>
-      <converters:CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight"/>
-      <converters:CornerRadiusFilterConverter x:Key="TopCornerRadiusFilterConverter" Filter="TopLeft, TopRight"/>
-      <converters:CornerRadiusFilterConverter x:Key="BottomCornerRadiusFilterConverter" Filter="BottomLeft, BottomRight"/>
       <converters:CornerRadiusToDoubleConverter x:Key="TopLeftCornerRadiusConverter" Corner="TopLeft" />
       <converters:CornerRadiusToDoubleConverter x:Key="BottomRightCornerRadiusConverter" Corner="BottomRight" />
 

@@ -33,14 +33,15 @@ using Avalonia.VisualTree;
 
 namespace ShareX.AvaloniaUI.Motion;
 
-/// <summary>The properties of a control <see cref="FrameTransitions"/> eases when a style or the code changes them.</summary>
+/// <summary>The properties of a control <see cref="FrameTransitions"/> eases (CanvasLeft is Canvas.Left) when a style or the code changes them.</summary>
 [Flags]
 public enum FrameTransitionTargets
 {
     None = 0,
     Opacity = 1,
     Width = 2,
-    RenderTransform = 4
+    RenderTransform = 4,
+    CanvasLeft = 8
 }
 
 /// <summary>
@@ -58,6 +59,7 @@ public sealed class FrameTransitions
     private const int WidthSlot = 1;
     private const int RenderTransformSlot = 2;
     private const int FadeInSlot = 3;
+    private const int CanvasLeftSlot = 4;
 
     public static readonly AttachedProperty<FrameTransitionTargets> TargetsProperty =
         AvaloniaProperty.RegisterAttached<FrameTransitions, Control, FrameTransitionTargets>("Targets");
@@ -120,6 +122,10 @@ public sealed class FrameTransitions
         else if (e.Property == Layoutable.WidthProperty && targets.HasFlag(FrameTransitionTargets.Width))
         {
             MoveNumber(control, WidthSlot, Layoutable.WidthProperty, e);
+        }
+        else if (e.Property == Canvas.LeftProperty && targets.HasFlag(FrameTransitionTargets.CanvasLeft))
+        {
+            MoveNumber(control, CanvasLeftSlot, Canvas.LeftProperty, e);
         }
         else if (e.Property == Visual.RenderTransformProperty && targets.HasFlag(FrameTransitionTargets.RenderTransform))
         {
@@ -207,7 +213,7 @@ public sealed class FrameTransitions
 
     private sealed class Slots
     {
-        private readonly Slot[] _slots = [new(), new(), new(), new()];
+        private readonly Slot[] _slots = [new(), new(), new(), new(), new()];
 
         public Slot this[int index] => _slots[index];
     }

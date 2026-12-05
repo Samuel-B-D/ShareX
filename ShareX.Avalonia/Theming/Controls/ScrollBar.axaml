@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:motion="using:ShareX.AvaloniaUI.Motion"
                     x:ClassModifier="internal">
   <!-- Vendored from Avalonia 12.2.0 (Avalonia.Themes.Fluent: Controls/ScrollBar.xaml and its brushes of Accents/FluentControlResources.xaml). MIT License, Copyright (c) AvaloniaUI OU. Resources kept to those used by ShareX. -->
   <ResourceDictionary.ThemeDictionaries>
@@ -109,12 +110,8 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
-    <Setter Property="Transitions">
-      <Transitions>
-        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.1" />
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
-      </Transitions>
-    </Setter>
+    <Setter Property="motion:FrameTransitions.Targets" Value="RenderTransform" />
+    <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.1" />
 
     <Style Selector="^:pointerover /template/ Border">
       <Setter Property="Background" Value="{DynamicResource ScrollBarThumbFillPointerOver}" />
@@ -150,11 +147,8 @@
                           Content="{TemplateBinding Content}"/>
       </ControlTemplate>
     </Setter>
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
-      </Transitions>
-    </Setter>
+    <Setter Property="motion:FrameTransitions.Targets" Value="Opacity" />
+    <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.1" />
 
     <Style Selector="^:pointerover">
       <Setter Property="TextElement.Foreground" Value="{DynamicResource ScrollBarButtonArrowForegroundPointerOver}"/>
@@ -203,15 +197,9 @@
                 <Rectangle x:Name="TrackRect"
                            Fill="{DynamicResource ScrollBarTrackFill}"
                            Stroke="{DynamicResource ScrollBarTrackStroke}"
-                           StrokeThickness="{DynamicResource ScrollBarTrackBorderThemeThickness}"
+                           StrokeThickness="{DynamicResource ScrollBarTrackBorderThemeThickness}" motion:FrameTransitions.Targets="Opacity" motion:FrameTransitions.Duration="0:0:0.1"
                            Opacity="0"
-                           Grid.RowSpan="3">
-                  <Rectangle.Transitions>
-                    <Transitions>
-                      <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
-                    </Transitions>
-                  </Rectangle.Transitions>
-                </Rectangle>
+                           Grid.RowSpan="3"/>
 
                 <RepeatButton Name="PART_LineUpButton"
                               HorizontalAlignment="Center"
@@ -287,15 +275,9 @@
                 <Rectangle x:Name="TrackRect"
                            Fill="{DynamicResource ScrollBarTrackFill}"
                            Stroke="{DynamicResource ScrollBarTrackStroke}"
-                           StrokeThickness="{DynamicResource ScrollBarTrackBorderThemeThickness}"
+                           StrokeThickness="{DynamicResource ScrollBarTrackBorderThemeThickness}" motion:FrameTransitions.Targets="Opacity" motion:FrameTransitions.Duration="0:0:0.1"
                            Opacity="0"
-                           Grid.ColumnSpan="3">
-                  <Rectangle.Transitions>
-                    <Transitions>
-                      <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
-                    </Transitions>
-                  </Rectangle.Transitions>
-                </Rectangle>
+                           Grid.ColumnSpan="3"/>
 
                 <RepeatButton Name="PART_LineUpButton"
                               Theme="{StaticResource FluentScrollBarLineButton}"

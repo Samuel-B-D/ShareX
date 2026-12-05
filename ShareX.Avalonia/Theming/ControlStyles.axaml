@@ -1,8 +1,9 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         x:Class="ShareX.AvaloniaUI.Theming.ControlStyles"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:ShareX.AvaloniaUI.Controls"
         xmlns:icons="using:ShareX.Icons"
+        xmlns:motion="using:ShareX.AvaloniaUI.Motion"
         xmlns:theming="using:ShareX.AvaloniaUI.Theming">
     <!--
         Application-wide style entry point.
@@ -379,13 +380,8 @@
         <Setter Property="RenderTransform" Value="translateY(-8px) scale(0.98)"/>
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="BoxShadow" Value="0 0 0 0 #00000000"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18"/>
-                <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.18"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="Opacity,RenderTransform"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.18"/>
 
         <Style Selector="^.open">
             <Setter Property="Opacity" Value="1"/>
@@ -417,13 +413,8 @@
         <Setter Property="RenderTransform" Value="translateY(-24px) scale(0.98)"/>
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="BoxShadow" Value="0 0 0 0 #00000000"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
-                <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.2"/>
-            </Transitions>
-        </Setter>
+        <Setter Property="motion:FrameTransitions.Targets" Value="Opacity,RenderTransform"/>
+        <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.2"/>
 
         <Style Selector="^.open">
             <Setter Property="Opacity" Value="1"/>

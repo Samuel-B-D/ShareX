@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:motion="using:ShareX.AvaloniaUI.Motion"
                     xmlns:sys="using:System"
                     x:ClassModifier="internal">
   <!-- Vendored from Avalonia 12.2.0 (Avalonia.Themes.Fluent: Controls/ToolTip.xaml and its brushes of Accents/FluentControlResources.xaml). MIT License, Copyright (c) AvaloniaUI OU. Resources kept to those used by ShareX. -->
@@ -34,11 +35,8 @@
     <Setter Property="MaxWidth" Value="{DynamicResource ToolTipContentMaxWidth}" />
     <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
     <Setter Property="Opacity" Value="0" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
-      </Transitions>
-    </Setter>
+    <Setter Property="motion:FrameTransitions.Targets" Value="Opacity" />
+    <Setter Property="motion:FrameTransitions.Duration" Value="0:0:0.15" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_LayoutRoot"

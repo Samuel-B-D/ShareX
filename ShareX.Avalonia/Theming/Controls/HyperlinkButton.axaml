@@ -56,11 +56,6 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="RenderTransform" Value="none" />
     <Setter Property="TextBlock.TextDecorations" Value="Underline" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:.075" />
-      </Transitions>
-    </Setter>
 
     <Setter Property="Template">
       <ControlTemplate>
