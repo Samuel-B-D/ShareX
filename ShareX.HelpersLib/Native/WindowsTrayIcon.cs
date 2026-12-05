@@ -166,7 +166,7 @@ public sealed partial class WindowsTrayIcon : IDisposable
     [LibraryImport("shell32.dll", EntryPoint = "Shell_NotifyIconW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool ShellNotifyIcon(uint message, ref NotifyIconData data);
-    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint RegisterWindowMessage(string message);
     [LibraryImport("user32.dll")]
     private static partial uint GetDoubleClickTime();
