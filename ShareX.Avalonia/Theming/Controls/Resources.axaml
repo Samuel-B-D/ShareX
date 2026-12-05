@@ -1,0 +1,463 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="using:Avalonia.Controls.Converters"
+                    xmlns:sys="using:System"
+                    x:ClassModifier="internal">
+  <!-- Vendored from Avalonia 12.2.0 (Avalonia.Themes.Fluent: Accents/BaseColorsPalette.xaml, BaseResources.xaml, FluentControlResources.xaml, Strings/InvariantResources.xaml). MIT License, Copyright (c) AvaloniaUI OU. Resources kept to those used by ShareX. -->
+  <!-- Resources shared by several controls, or by none of the vendored ones but referenced by ShareX. -->
+  <!-- The accent as Fluent falls back to when no platform accent applies. ThemeManager replaces these at startup. -->
+  <Color x:Key="SystemAccentColor">#FF0078D7</Color>
+  <Color x:Key="SystemAccentColorDark1">#FF00589E</Color>
+  <Color x:Key="SystemAccentColorDark2">#FF004175</Color>
+  <Color x:Key="SystemAccentColorDark3">#FF002542</Color>
+  <Color x:Key="SystemAccentColorLight1">#FF269FFF</Color>
+  <Color x:Key="SystemAccentColorLight2">#FF64BBFF</Color>
+  <Color x:Key="SystemAccentColorLight3">#FFA6D8FF</Color>
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Default">
+      <Color x:Key="SystemAltHighColor">#FFFFFFFF</Color>
+      <Color x:Key="SystemAltMediumColor">#99FFFFFF</Color>
+      <Color x:Key="SystemAltMediumHighColor">#CCFFFFFF</Color>
+      <Color x:Key="SystemAltMediumLowColor">#66FFFFFF</Color>
+      <Color x:Key="SystemBaseHighColor">#FF000000</Color>
+      <Color x:Key="SystemBaseLowColor">#33000000</Color>
+      <Color x:Key="SystemBaseMediumColor">#99000000</Color>
+      <Color x:Key="SystemBaseMediumHighColor">#CC000000</Color>
+      <Color x:Key="SystemBaseMediumLowColor">#66000000</Color>
+      <Color x:Key="SystemChromeDisabledHighColor">#FFCCCCCC</Color>
+      <Color x:Key="SystemChromeDisabledLowColor">#FF7A7A7A</Color>
+      <Color x:Key="SystemChromeMediumColor">#FFE6E6E6</Color>
+      <Color x:Key="SystemChromeMediumLowColor">#FFF2F2F2</Color>
+      <Color x:Key="SystemChromeWhiteColor">#FFFFFFFF</Color>
+      <Color x:Key="SystemListLowColor">#19000000</Color>
+      <Color x:Key="SystemListMediumColor">#33000000</Color>
+      <Color x:Key="SystemErrorTextColor">#C50500</Color>
+      <Color x:Key="SystemRegionColor">#FFFFFFFF</Color>
+      <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="{StaticResource SystemAltHighColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltMediumBrush" Color="{StaticResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltMediumLowBrush"
+                         Color="{StaticResource SystemAltMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush"
+                         Color="{StaticResource SystemChromeMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundListMediumBrush" Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledChromeDisabledHighBrush"
+                         Color="{StaticResource SystemChromeDisabledHighColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledChromeDisabledLowBrush"
+                         Color="{StaticResource SystemChromeDisabledLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="{DynamicResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="{DynamicResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundAltHighBrush" Color="{StaticResource SystemAltHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltChromeWhiteBrush"
+                         Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.7" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.4" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.6" />
+      <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlPageBackgroundAltMediumBrush" Color="{StaticResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlPageTextBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlPageTextBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlErrorTextForegroundBrush" Color="{StaticResource SystemErrorTextColor}" />
+      <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#000000" Opacity="0.14" />
+      <SolidColorBrush x:Key="SystemControlHighlightListLowRevealBackgroundBrush"
+                         Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListMediumRevealBackgroundBrush"
+                         Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccent3RevealBackgroundBrush"
+                         Color="{DynamicResource SystemAccentColor}" Opacity="0.6" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccent2RevealBackgroundBrush"
+                         Color="{DynamicResource SystemAccentColor}" Opacity="0.8" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltTransparentRevealBorderBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlBackgroundTransparentRevealBorderBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlTransientBackgroundBrush"
+                         Color="{StaticResource SystemChromeMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlTransparentRevealBackgroundBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemRegionBrush" Color="{StaticResource SystemRegionColor}" />
+      <x:Double x:Key="MenuFlyoutSeparatorThemeHeight">1</x:Double>
+      <x:Double x:Key="MenuFlyoutThemeMinHeight">32</x:Double>
+      <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,0</Thickness>
+      <Thickness x:Key="MenuFlyoutItemChevronMargin">12,0,0,0</Thickness>
+      <Thickness x:Key="MenuFlyoutSeparatorThemePadding">12,4,12,4</Thickness>
+      <StaticResource x:Key="MenuFlyoutItemBackground" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="SystemControlHighlightListLowBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="SystemControlHighlightListMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundPressed" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevron" ResourceKey="SystemControlForegroundBaseMediumHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronPointerOver" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronPressed" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronSubMenuOpened"
+                        ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground"
+                        ResourceKey="SystemControlForegroundBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver"
+                        ResourceKey="SystemControlHighlightAltBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed"
+                        ResourceKey="SystemControlHighlightAltBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled"
+                        ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">11,4,11,7</Thickness>
+      <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SystemControlTransientBackgroundBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="SystemControlTransientBorderBrush" />
+      <Thickness x:Key="MenuFlyoutPresenterBorderThemeThickness">1</Thickness>
+      <x:Double x:Key="HorizontalMenuFlyoutThemeMinWidth">32</x:Double>
+      <Thickness x:Key="HorizontalMenuFlyoutItemMargin">2,0,2,0</Thickness>
+      <Thickness x:Key="HorizontalMenuFlyoutItemThemePaddingNarrow">8,4,8,7</Thickness>
+      <StaticResource x:Key="SplitButtonForegroundChecked" ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="SplitButtonForegroundCheckedPointerOver"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="SplitButtonForegroundCheckedPressed"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="SystemAltHighColor">#FF000000</Color>
+      <Color x:Key="SystemAltMediumColor">#99000000</Color>
+      <Color x:Key="SystemAltMediumHighColor">#CC000000</Color>
+      <Color x:Key="SystemAltMediumLowColor">#66000000</Color>
+      <Color x:Key="SystemBaseHighColor">#FFFFFFFF</Color>
+      <Color x:Key="SystemBaseLowColor">#33FFFFFF</Color>
+      <Color x:Key="SystemBaseMediumColor">#99FFFFFF</Color>
+      <Color x:Key="SystemBaseMediumHighColor">#CCFFFFFF</Color>
+      <Color x:Key="SystemBaseMediumLowColor">#66FFFFFF</Color>
+      <Color x:Key="SystemChromeDisabledHighColor">#FF333333</Color>
+      <Color x:Key="SystemChromeDisabledLowColor">#FF858585</Color>
+      <Color x:Key="SystemChromeMediumColor">#FF1F1F1F</Color>
+      <Color x:Key="SystemChromeMediumLowColor">#FF2B2B2B</Color>
+      <Color x:Key="SystemChromeWhiteColor">#FFFFFFFF</Color>
+      <Color x:Key="SystemListLowColor">#19FFFFFF</Color>
+      <Color x:Key="SystemListMediumColor">#33FFFFFF</Color>
+      <Color x:Key="SystemErrorTextColor">#FFF000</Color>
+      <Color x:Key="SystemRegionColor">#FF000000</Color>
+      <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="{StaticResource SystemAltHighColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltMediumBrush" Color="{StaticResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltMediumLowBrush"
+                         Color="{StaticResource SystemAltMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush"
+                         Color="{StaticResource SystemChromeMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlBackgroundListMediumBrush" Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledChromeDisabledHighBrush"
+                         Color="{StaticResource SystemChromeDisabledHighColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledChromeDisabledLowBrush"
+                         Color="{StaticResource SystemChromeDisabledLowColor}" />
+      <SolidColorBrush x:Key="SystemControlDisabledTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="{DynamicResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="{DynamicResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundAltHighBrush" Color="{StaticResource SystemAltHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlForegroundTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltChromeWhiteBrush"
+                         Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumHighBrush"
+                         Color="{StaticResource SystemBaseMediumHighColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightBaseMediumLowBrush"
+                         Color="{StaticResource SystemBaseMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.9" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.6" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.8" />
+      <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="{StaticResource SystemListLowColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightChromeWhiteBrush" Color="{StaticResource SystemChromeWhiteColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightTransparentBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlPageBackgroundAltMediumBrush" Color="{StaticResource SystemAltMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="{StaticResource SystemBaseLowColor}" />
+      <SolidColorBrush x:Key="SystemControlPageTextBaseHighBrush" Color="{StaticResource SystemBaseHighColor}" />
+      <SolidColorBrush x:Key="SystemControlPageTextBaseMediumBrush" Color="{StaticResource SystemBaseMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlErrorTextForegroundBrush" Color="{StaticResource SystemErrorTextColor}" />
+      <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#000000" Opacity="0.36" />
+      <SolidColorBrush x:Key="SystemControlHighlightListLowRevealBackgroundBrush"
+                         Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightListMediumRevealBackgroundBrush"
+                         Color="{StaticResource SystemListMediumColor}" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccent3RevealBackgroundBrush"
+                         Color="{DynamicResource SystemAccentColor}" Opacity="0.6" />
+      <SolidColorBrush x:Key="SystemControlHighlightAccent2RevealBackgroundBrush"
+                         Color="{DynamicResource SystemAccentColor}" Opacity="0.8" />
+      <SolidColorBrush x:Key="SystemControlHighlightAltTransparentRevealBorderBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlBackgroundTransparentRevealBorderBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemControlTransientBackgroundBrush"
+                         Color="{StaticResource SystemChromeMediumLowColor}" />
+      <SolidColorBrush x:Key="SystemControlTransparentRevealBackgroundBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="SystemRegionBrush" Color="{StaticResource SystemRegionColor}" />
+      <x:Double x:Key="MenuFlyoutSeparatorThemeHeight">1</x:Double>
+      <x:Double x:Key="MenuFlyoutThemeMinHeight">32</x:Double>
+      <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,0</Thickness>
+      <Thickness x:Key="MenuFlyoutItemChevronMargin">12,0,0,0</Thickness>
+      <Thickness x:Key="MenuFlyoutSeparatorThemePadding">12,4,12,4</Thickness>
+      <StaticResource x:Key="MenuFlyoutItemBackground" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="SystemControlHighlightListLowBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="SystemControlHighlightListMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemBackgroundDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundPressed" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevron" ResourceKey="SystemControlForegroundBaseMediumHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronPointerOver" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronPressed" ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronSubMenuOpened"
+                        ResourceKey="SystemControlHighlightAltBaseHighBrush" />
+      <StaticResource x:Key="MenuFlyoutSubItemChevronDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground"
+                        ResourceKey="SystemControlForegroundBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver"
+                        ResourceKey="SystemControlHighlightAltBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed"
+                        ResourceKey="SystemControlHighlightAltBaseMediumBrush" />
+      <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled"
+                        ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">11,4,11,7</Thickness>
+      <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SystemControlTransientBackgroundBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="SystemControlTransientBorderBrush" />
+      <Thickness x:Key="MenuFlyoutPresenterBorderThemeThickness">1</Thickness>
+      <x:Double x:Key="HorizontalMenuFlyoutThemeMinWidth">32</x:Double>
+      <Thickness x:Key="HorizontalMenuFlyoutItemMargin">2,0,2,0</Thickness>
+      <Thickness x:Key="HorizontalMenuFlyoutItemThemePaddingNarrow">8,4,8,7</Thickness>
+      <Thickness x:Key="CheckBoxBorderThemeThickness">1</Thickness>
+      <StaticResource x:Key="CheckBoxForegroundUnchecked" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundUncheckedPointerOver" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundUncheckedPressed" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundUncheckedDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxForegroundChecked" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundCheckedPointerOver" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundCheckedPressed" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundCheckedDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxForegroundIndeterminate" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundIndeterminatePointerOver"
+                        ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundIndeterminatePressed" ResourceKey="SystemControlForegroundBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxForegroundIndeterminateDisabled"
+                        ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundUnchecked" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundUncheckedPointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundUncheckedPressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundUncheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundChecked" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundCheckedPointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundCheckedPressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundCheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundIndeterminate" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundIndeterminatePointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundIndeterminatePressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBackgroundIndeterminateDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushUnchecked" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushUncheckedPointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushUncheckedPressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushUncheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushChecked" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushCheckedPointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushCheckedPressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushCheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushIndeterminate" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushIndeterminatePointerOver" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushIndeterminatePressed" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxBorderBrushIndeterminateDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked"
+                        ResourceKey="SystemControlForegroundBaseMediumBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver"
+                        ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed"
+                        ResourceKey="SystemControlHighlightBaseHighBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled"
+                        ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver"
+                         Color="{DynamicResource SystemAccentColorDark1}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed"
+                         Color="{DynamicResource SystemAccentColorLight1}" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminate"
+                        ResourceKey="SystemControlForegroundAccentBrush" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver"
+                         Color="{DynamicResource SystemAccentColorLight1}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed"
+                         Color="{DynamicResource SystemAccentColorDark1}" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminateDisabled"
+                        ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUnchecked" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver"
+                        ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPressed"
+                        ResourceKey="SystemControlBackgroundBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled" ResourceKey="SystemControlTransparentBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="SystemControlHighlightAccentBrush" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver"
+                         Color="{DynamicResource SystemAccentColorLight1}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed"
+                         Color="{DynamicResource SystemAccentColorDark1}" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedDisabled"
+                        ResourceKey="SystemControlBackgroundBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminate" ResourceKey="SystemControlHighlightAccentBrush" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver"
+                         Color="{DynamicResource SystemAccentColorLight1}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed"
+                         Color="{DynamicResource SystemAccentColorDark1}" />
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminateDisabled"
+                        ResourceKey="SystemControlBackgroundBaseMediumLowBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundUnchecked"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundUncheckedPointerOver"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundUncheckedPressed"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundUncheckedDisabled"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminate"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminateDisabled"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="SplitButtonForegroundChecked" ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="SplitButtonForegroundCheckedPointerOver"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+      <StaticResource x:Key="SplitButtonForegroundCheckedPressed"
+                        ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+  <sys:Double x:Key="ControlContentThemeFontSize">14</sys:Double>
+  <SolidColorBrush x:Key="SystemControlTransparentBrush" Color="Transparent" />
+  <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+  <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+  <Thickness x:Key="TextControlThemePadding">10,6,6,5</Thickness>
+  <sys:Double x:Key="IconElementThemeHeight">20</sys:Double>
+  <sys:Double x:Key="IconElementThemeWidth">20</sys:Double>
+  <Thickness x:Key="ButtonPadding">8,5,8,6</Thickness>
+  <Thickness x:Key="CheckBoxPadding">8,0,0,0</Thickness>
+  <Thickness x:Key="RadioButtonPadding">8,0,0,0</Thickness>
+  <Thickness x:Key="ButtonSpinnerPadding">10,0</Thickness>
+  <Thickness x:Key="DatePickerBorderThickness">1</Thickness>
+  <x:Double x:Key="DatePickerPresenterWidth">296</x:Double>
+  <x:Double x:Key="DateTimePickerButtonHeight">22</x:Double>
+  <x:Double x:Key="GridSplitterThickness">6</x:Double>
+  <x:Double x:Key="TextControlInnerButtonMinWidth">34</x:Double>
+  <CornerRadius x:Key="ControlCornerRadius">3</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">5</CornerRadius>
+  <TransformOperations x:Key="VerticalSmallScrollThumbScaleTransform">scaleX(0.125) translateX(-2px)</TransformOperations>
+  <TransformOperations x:Key="HorizontalSmallScrollThumbScaleTransform">scaleY(0.125) translateY(-2px)</TransformOperations>
+  <converters:CornerRadiusFilterConverter x:Key="TopCornerRadiusFilterConverter" Filter="TopLeft, TopRight" />
+  <converters:CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight" />
+  <converters:CornerRadiusFilterConverter x:Key="BottomCornerRadiusFilterConverter" Filter="BottomLeft, BottomRight" />
+  <converters:CornerRadiusFilterConverter x:Key="LeftCornerRadiusFilterConverter" Filter="TopLeft, BottomLeft" />
+  <x:Double x:Key="AutoCompleteListMaxHeight">374</x:Double>
+  <Thickness x:Key="AutoCompleteListMargin">0,2,0,2</Thickness>
+  <Thickness x:Key="AutoCompleteListBorderThemeThickness">1</Thickness>
+  <Thickness x:Key="AutoCompleteListPadding">-1,0,-1,0</Thickness>
+  <x:Double x:Key="TextControlThemeMinHeight">32</x:Double>
+  <x:Double x:Key="TextControlThemeMinWidth">64</x:Double>
+  <x:Double x:Key="FlyoutThemeMaxWidth">456</x:Double>
+  <Thickness x:Key="DateTimeFlyoutButtonBorderThickness">0</Thickness>
+  <Thickness x:Key="DateTimeFlyoutBorderThickness">1</Thickness>
+  <Thickness x:Key="DateTimeFlyoutBorderPadding">0</Thickness>
+  <Thickness x:Key="FlyoutContentThemePadding">12,11,12,12</Thickness>
+  <x:Double x:Key="FlyoutThemeMinWidth">96</x:Double>
+  <x:Double x:Key="FlyoutThemeMinHeight">40</x:Double>
+  <x:Double x:Key="FlyoutThemeMaxHeight">758</x:Double>
+  <Thickness x:Key="FlyoutBorderThemePadding">0</Thickness>
+  <Thickness x:Key="MenuFlyoutScrollerMargin">0,4,0,4</Thickness>
+  <Thickness x:Key="MenuBarItemPadding">12,0,12,0</Thickness>
+  <x:String x:Key="StringDatePickerDayText">day</x:String>
+  <x:String x:Key="StringDatePickerMonthText">month</x:String>
+  <x:String x:Key="StringDatePickerYearText">year</x:String>
+  <x:String x:Key="StringTextFlyoutCutText">Cut</x:String>
+  <x:String x:Key="StringTextFlyoutCopyText">Copy</x:String>
+  <x:String x:Key="StringTextFlyoutPasteText">Paste</x:String>
+  <x:String x:Key="StringScrollBarScrollHere">Scroll Here</x:String>
+  <x:String x:Key="StringScrollBarTop">Top</x:String>
+  <x:String x:Key="StringScrollBarBottom">Bottom</x:String>
+  <x:String x:Key="StringScrollBarPageUp">Page Up</x:String>
+  <x:String x:Key="StringScrollBarPageDown">Page Down</x:String>
+  <x:String x:Key="StringScrollBarScrollUp">Scroll Up</x:String>
+  <x:String x:Key="StringScrollBarScrollDown">Scroll Down</x:String>
+  <x:String x:Key="StringScrollBarLeftEdge">Left Edge</x:String>
+  <x:String x:Key="StringScrollBarRightEdge">Right Edge</x:String>
+  <x:String x:Key="StringScrollBarPageLeft">Page Left</x:String>
+  <x:String x:Key="StringScrollBarPageRight">Page Right</x:String>
+  <x:String x:Key="StringScrollBarScrollLeft">Scroll Left</x:String>
+  <x:String x:Key="StringScrollBarScrollRight">Scroll Right</x:String>
+</ResourceDictionary>

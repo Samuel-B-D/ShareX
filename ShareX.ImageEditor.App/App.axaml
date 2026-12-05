@@ -11,7 +11,7 @@
     </Application.Resources>
 
     <Application.Styles>
-        <FluentTheme />
+        <StyleInclude Source="avares://ShareX.Avalonia/Theming/Controls/Controls.axaml"/>
         <StyleInclude Source="avares://ShareX.Avalonia/Theming/ControlStyles.axaml"/>
         <StyleInclude Source="avares://ShareX.Avalonia/Theming/ToolStyles.axaml"/>
         <StyleInclude Source="avares://ShareX.ImageEditor/Presentation/Theming/EditorStyles.axaml"/>

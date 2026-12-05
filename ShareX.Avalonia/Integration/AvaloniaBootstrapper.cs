@@ -27,7 +27,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 namespace ShareX.AvaloniaUI.Integration;
@@ -43,7 +42,10 @@ public sealed class ShareXAvaloniaApplication : Application
         {
             Source = new Uri("avares://ShareX.Avalonia/Theming/ShareXTheme.axaml")
         });
-        Styles.Add(new FluentTheme());
+        Styles.Add(new StyleInclude(baseUri)
+        {
+            Source = new Uri("avares://ShareX.Avalonia/Theming/Controls/Controls.axaml")
+        });
         Styles.Add(new StyleInclude(baseUri)
         {
             Source = new Uri("avares://ShareX.Avalonia/Theming/ControlStyles.axaml")

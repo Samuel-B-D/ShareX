@@ -1,4 +1,4 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:ShareX.AvaloniaUI.Controls"
         xmlns:icons="using:ShareX.Icons"
@@ -51,8 +51,6 @@
         <!-- ThemeManager sets this to False when scroll bars are configured to always stay expanded. -->
         <x:Boolean x:Key="ShareX.ScrollBar.AllowAutoHide">True</x:Boolean>
     </Styles.Resources>
-
-    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
 
     <!-- Screen readers use the tooltip text when a control has no accessible name of its own. -->
     <Style Selector="Button, ToggleButton, RepeatButton, DropDownButton, SplitButton, ComboBox, Slider, NumericUpDown, :is(UserControl)">

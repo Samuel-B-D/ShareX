@@ -1,0 +1,63 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The control themes ShareX uses, vendored from Avalonia 12.2.0's Fluent theme (Avalonia.Themes.Fluent and
+    Avalonia.Controls.ColorPicker; MIT License, Copyright (c) AvaloniaUI OU) so that the Fluent theme package is not
+    needed. One file per control: its control theme and the resources it uses. A control with no theme here draws
+    nothing: a control ShareX starts using needs its theme added from the same version of Avalonia.
+  -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Resources.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/AdornerLayer.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/AutoCompleteBox.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Button.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ButtonSpinner.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/CheckBox.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ComboBox.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ComboBoxItem.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ContextMenu.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/DataValidationErrors.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/DatePicker.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/DateTimePickerShared.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/DropDownButton.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Expander.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/FlyoutPresenter.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/GridSplitter.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/HyperlinkButton.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ItemsControl.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ListBox.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ListBoxItem.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Menu.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/MenuFlyoutPresenter.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/MenuItem.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/MenuScrollViewer.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/NumericUpDown.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/OverlayPopupHost.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/PathIcon.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/PopupRoot.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ProgressBar.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/RadioButton.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/RepeatButton.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ScrollBar.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ScrollViewer.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/SelectableTextBlock.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Separator.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Slider.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/TabControl.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/TabItem.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/TextBox.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ThemeVariantScope.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ToggleButton.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ToggleSwitch.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ToolTip.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/TreeView.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/TreeViewItem.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/Window.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/WindowDrawnDecorations.axaml" />
+        <MergeResourceInclude Source="avares://ShareX.Avalonia/Theming/Controls/ColorPicker/ColorPickerControls.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
