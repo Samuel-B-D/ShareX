@@ -50,6 +50,10 @@ built against, and ShareX refuses a DLL built for another.
 
 Keeping the surface to what is used keeps the exe small (the whole public surface of Avalonia would add about 5.5 MB; this is a fraction of it).
 
+Sizes (x86, NativeAOT Release): ShareX.exe 84,059,648 bytes before the themes were moved out, 82,920,448 after, including the surface and
+the loader. The DLLs: Modern 1,376,768, Legacy 1,511,936 (full Modern icons as fallbacks, Legacy icons, flags), Editors 95,232. Only the
+look in use is mapped at start; the editors' DLL when the first editor window opens.
+
 ## Exports of a theme DLL
 
 | Export | |
