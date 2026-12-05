@@ -28,6 +28,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using ShareX.AvaloniaUI.Motion;
 using ShareX.OCR;
 
 namespace ShareX.Tools.Controls;
@@ -53,7 +54,7 @@ public class OCRPreview : Control
     public static readonly StyledProperty<Thickness> PaddingProperty =
         AvaloniaProperty.Register<OCRPreview, Thickness>(nameof(Padding));
 
-    // While recognition runs, a scan line sweeps over the image. ScanPosition (0 top, 1 bottom) is animated by a style.
+    // While recognition runs, a scan line sweeps over the image. ScanPosition (0 top, 1 bottom) is moved by a FrameLoop.
     public static readonly StyledProperty<bool> IsScanningProperty =
         AvaloniaProperty.Register<OCRPreview, bool>(nameof(IsScanning));
 
@@ -76,6 +77,9 @@ public class OCRPreview : Control
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
     private static readonly Cursor DragCursor = new(StandardCursorType.SizeAll);
 
+    private static readonly TimeSpan ScanPeriod = TimeSpan.FromSeconds(2.8);
+
+    private FrameLoop? _scanLoop;
     private OCRTextRegion? _hoveredRegion;
     // Zoom relative to the fitted size, and how far the image is moved from the center of the content area.
     private double _zoom = 1;
@@ -161,6 +165,26 @@ public class OCRPreview : Control
         {
             SetHoveredRegion(null);
         }
+
+        if (change.Property == IsScanningProperty)
+        {
+            if (IsScanning)
+            {
+                _scanLoop ??= new FrameLoop(this, ScanPeriod, true, UpdateScanPosition, () => ScanPosition = 0);
+                _scanLoop.Start();
+            }
+            else
+            {
+                _scanLoop?.Stop();
+            }
+        }
+    }
+
+    // The scan line goes down then back, each way a sine ease in out over 1.4 seconds.
+    private void UpdateScanPosition(double progress)
+    {
+        double way = 1 - Math.Abs((progress * 2) - 1);
+        ScanPosition = -(Math.Cos(Math.PI * way) - 1) / 2;
     }
 
     public override void Render(DrawingContext context)
