@@ -25,6 +25,7 @@
 
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib;
@@ -43,16 +44,16 @@ internal static partial class AuthenticodeSignatureVerifier
         {
             WinTrustFileInfo fileInfo = new()
             {
-                StructSize = (uint)Marshal.SizeOf<WinTrustFileInfo>(),
+                StructSize = (uint)Unsafe.SizeOf<WinTrustFileInfo>(),
                 FilePath = filePath
             };
 
-            fileInfoPointer = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>());
+            fileInfoPointer = Marshal.AllocHGlobal(Unsafe.SizeOf<WinTrustFileInfo>());
             Marshal.StructureToPtr(fileInfo, fileInfoPointer, false);
 
             WinTrustData trustData = new()
             {
-                StructSize = (uint)Marshal.SizeOf<WinTrustData>(),
+                StructSize = (uint)Unsafe.SizeOf<WinTrustData>(),
                 UIChoice = WinTrustDataUIChoice.None,
                 RevocationChecks = WinTrustDataRevocationChecks.WholeChain,
                 UnionChoice = WinTrustDataChoice.File,

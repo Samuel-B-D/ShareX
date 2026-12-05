@@ -304,13 +304,13 @@ internal static partial class DisplayDiagnosticsNative
     /// <summary>The main taskbar: its edge (0 left, 1 top, 2 right, 3 bottom), bounds and auto-hide state.</summary>
     internal static (int Edge, Rectangle Bounds, bool AutoHide)? GetTaskbar()
     {
-        AppBarData data = new() { Size = Marshal.SizeOf<AppBarData>() };
+        AppBarData data = new() { Size = Unsafe.SizeOf<AppBarData>() };
         if (SHAppBarMessage(ABM_GETTASKBARPOS, ref data) == IntPtr.Zero)
         {
             return null;
         }
 
-        AppBarData stateData = new() { Size = Marshal.SizeOf<AppBarData>() };
+        AppBarData stateData = new() { Size = Unsafe.SizeOf<AppBarData>() };
         bool autoHide = ((int)SHAppBarMessage(ABM_GETSTATE, ref stateData) & ABS_AUTOHIDE) != 0;
         return (data.Edge, data.Rect.ToRectangle(), autoHide);
     }
