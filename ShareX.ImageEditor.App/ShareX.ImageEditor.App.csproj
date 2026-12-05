@@ -11,7 +11,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
   </ItemGroup>
 
   <!-- Developer tools: Debug builds only. Program.cs calls WithDeveloperTools() under the same DEBUG symbol. -->

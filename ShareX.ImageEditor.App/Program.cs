@@ -41,8 +41,7 @@ namespace ShareX.ImageEditor.App
         public static AppBuilder BuildAvaloniaApp()
         {
             AppBuilder builder = AppBuilder.Configure<App>()
-                .UsePlatformDetect()
-                .WithInterFont();
+                .UsePlatformDetect();
 
 #if DEBUG
             builder = builder.LogToTrace().WithDeveloperTools();

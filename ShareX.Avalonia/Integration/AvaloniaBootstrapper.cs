@@ -187,8 +187,7 @@ public static class AvaloniaBootstrapper
                 // Opacity is applied to each drawn primitive instead of through a save layer: no offscreen buffer per
                 // translucent control (the overlay's dim layer, toolbars, the magnifier).
                 UseOpacitySaveLayer = false
-            })
-            .WithInterFont();
+            });
 
 #if DEBUG
         builder = builder.LogToTrace();

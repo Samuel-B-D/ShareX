@@ -60,7 +60,7 @@
         <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,4</Thickness>
         <Thickness x:Key="ComboBoxDropdownContentMargin">0,4</Thickness>
         <x:Double x:Key="ToolTipContentThemeFontSize">12</x:Double>
-        <FontFamily x:Key="PE.Font">Segoe UI, avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+        <FontFamily x:Key="PE.Font">Segoe UI</FontFamily>
     </Styles.Resources>
 
     <!-- Typography -->

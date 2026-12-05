@@ -399,7 +399,7 @@
                         ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
-  <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+  <FontFamily x:Key="ContentControlThemeFontFamily">$Default</FontFamily>
   <sys:Double x:Key="ControlContentThemeFontSize">14</sys:Double>
   <SolidColorBrush x:Key="SystemControlTransparentBrush" Color="Transparent" />
   <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
