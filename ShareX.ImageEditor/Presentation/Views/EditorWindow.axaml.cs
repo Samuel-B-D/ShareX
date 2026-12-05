@@ -53,6 +53,8 @@ namespace ShareX.ImageEditor.Presentation.Views
         {
             InitializeComponent();
 
+            // The canvas is redrawn on every annotation and zoom: drawn by the GPU while the editor is open.
+            ShareX.AvaloniaUI.Integration.RenderingPolicy.KeepOnGpuWhileOpen(this);
             _options = options;
             ApplySavedWindowState();
 
