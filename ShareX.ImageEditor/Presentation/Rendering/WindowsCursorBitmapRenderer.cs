@@ -27,11 +27,12 @@ using Avalonia.Media.Imaging;
 using ShareX.ImageEditor.Core.Annotations;
 using SkiaSharp;
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.ImageEditor.Presentation.Rendering
 {
-    internal static class WindowsCursorBitmapRenderer
+    internal static partial class WindowsCursorBitmapRenderer
     {
         private const uint BI_RGB = 0;
         private const uint DIB_RGB_COLORS = 0;
@@ -208,7 +209,7 @@ namespace ShareX.ImageEditor.Presentation.Rendering
                     return false;
                 }
 
-                if (GetObject(bitmapHandle, Marshal.SizeOf<BITMAP>(), out BITMAP bitmap) == 0)
+                if (GetObject(bitmapHandle, Unsafe.SizeOf<BITMAP>(), out BITMAP bitmap) == 0)
                 {
                     return false;
                 }
@@ -249,7 +250,7 @@ namespace ShareX.ImageEditor.Presentation.Rendering
             {
                 bmiHeader = new BITMAPINFOHEADER
                 {
-                    biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+                    biSize = (uint)Unsafe.SizeOf<BITMAPINFOHEADER>(),
                     biWidth = width,
                     biHeight = -height,
                     biPlanes = 1,
@@ -346,7 +347,7 @@ namespace ShareX.ImageEditor.Presentation.Rendering
         private struct ICONINFO
         {
             [MarshalAs(UnmanagedType.Bool)]
-            public bool fIcon;
+            public int fIcon;
             public uint xHotspot;
             public uint yHotspot;
             public IntPtr hbmMask;
@@ -388,38 +389,39 @@ namespace ShareX.ImageEditor.Presentation.Rendering
             public uint biClrImportant;
         }
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr LoadCursor(IntPtr hInstance, IntPtr lpCursorName);
+        [LibraryImport("user32.dll", EntryPoint = "LoadCursorW", SetLastError = true)]
+        private static partial IntPtr LoadCursor(IntPtr hInstance, IntPtr lpCursorName);
 
-        [DllImport("user32.dll", SetLastError = true)]
+        [LibraryImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetIconInfo(IntPtr hIcon, out ICONINFO piconinfo);
+        private static partial bool GetIconInfo(IntPtr hIcon, out ICONINFO piconinfo);
 
-        [DllImport("user32.dll", SetLastError = true)]
+        [LibraryImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool DrawIconEx(IntPtr hdc, int xLeft, int yTop, IntPtr hIcon, int cxWidth, int cyWidth, uint istepIfAniCur, IntPtr hbrFlickerFreeDraw, int diFlags);
+        private static partial bool DrawIconEx(IntPtr hdc, int xLeft, int yTop, IntPtr hIcon, int cxWidth, int cyWidth, uint istepIfAniCur, IntPtr hbrFlickerFreeDraw, int diFlags);
 
-        [DllImport("gdi32.dll")]
-        private static extern bool GdiFlush();
-
-        [DllImport("gdi32.dll", SetLastError = true)]
-        private static extern IntPtr CreateCompatibleDC(IntPtr hdc);
-
-        [DllImport("gdi32.dll", SetLastError = true)]
-        private static extern IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFO pbmi, uint usage, out IntPtr ppvBits, IntPtr hSection, uint offset);
-
-        [DllImport("gdi32.dll", SetLastError = true)]
-        private static extern IntPtr SelectObject(IntPtr hdc, IntPtr hObject);
-
-        [DllImport("gdi32.dll", SetLastError = true)]
+        [LibraryImport("gdi32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool DeleteObject(IntPtr hObject);
+        private static partial bool GdiFlush();
 
-        [DllImport("gdi32.dll", SetLastError = true)]
-        private static extern int GetObject(IntPtr hgdiobj, int cbBuffer, out BITMAP lpvObject);
+        [LibraryImport("gdi32.dll", SetLastError = true)]
+        private static partial IntPtr CreateCompatibleDC(IntPtr hdc);
 
-        [DllImport("gdi32.dll", SetLastError = true)]
+        [LibraryImport("gdi32.dll", SetLastError = true)]
+        private static partial IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFO pbmi, uint usage, out IntPtr ppvBits, IntPtr hSection, uint offset);
+
+        [LibraryImport("gdi32.dll", SetLastError = true)]
+        private static partial IntPtr SelectObject(IntPtr hdc, IntPtr hObject);
+
+        [LibraryImport("gdi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool DeleteDC(IntPtr hdc);
+        private static partial bool DeleteObject(IntPtr hObject);
+
+        [LibraryImport("gdi32.dll", SetLastError = true)]
+        private static partial int GetObject(IntPtr hgdiobj, int cbBuffer, out BITMAP lpvObject);
+
+        [LibraryImport("gdi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool DeleteDC(IntPtr hdc);
     }
 }

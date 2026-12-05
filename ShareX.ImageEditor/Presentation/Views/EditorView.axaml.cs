@@ -1,4 +1,4 @@
-#region License Information (GPL v3)
+﻿#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -1065,6 +1065,30 @@ namespace ShareX.ImageEditor.Presentation.Views
             }
 
             return sourceImage.GetPixel(x, y);
+        }
+
+        /// <summary>
+        /// Exposes the live raster of an embedded workspace for per-pixel loops that cannot afford one native
+        /// <see cref="SKBitmap.GetPixel"/> call per pixel. The pointer is only valid until the workspace image changes.
+        /// </summary>
+        public bool TryGetWorkspacePixelBuffer(out nint pixels, out int rowBytes, out int width, out int height, out SKColorType colorType)
+        {
+            SKBitmap? sourceImage = _editorCore.SourceImage;
+
+            if (sourceImage == null)
+            {
+                pixels = 0;
+                rowBytes = width = height = 0;
+                colorType = SKColorType.Unknown;
+                return false;
+            }
+
+            pixels = sourceImage.GetPixels();
+            rowBytes = sourceImage.RowBytes;
+            width = (int)Math.Min(sourceImage.Width, _editorCore.CanvasSize.Width);
+            height = (int)Math.Min(sourceImage.Height, _editorCore.CanvasSize.Height);
+            colorType = sourceImage.ColorType;
+            return pixels != 0;
         }
 
         /// <summary>Deletes the topmost annotation of the active tool under a point supplied by an embedded host.</summary>

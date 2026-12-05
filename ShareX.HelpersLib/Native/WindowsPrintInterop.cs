@@ -33,12 +33,10 @@ using System.Runtime.InteropServices;
 namespace ShareX.HelpersLib;
 
 /// <summary>Transfers a rendered Skia page to a Windows printer or preview device context.</summary>
-internal static class WindowsPrintInterop
+internal static partial class WindowsPrintInterop
 {
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern int StretchDIBits(IntPtr dc, int x, int y, int width, int height,
-        int sourceX, int sourceY, int sourceWidth, int sourceHeight, IntPtr pixels,
-        ref BITMAPINFOHEADER info, uint usage, uint operation);
+    [LibraryImport("gdi32.dll", SetLastError = true)]
+    private static partial int StretchDIBits(IntPtr dc, int x, int y, int width, int height, int sourceX, int sourceY, int sourceWidth, int sourceHeight, IntPtr pixels, ref BITMAPINFOHEADER info, uint usage, uint operation);
 
     public static void DrawImage(PrintPageEventArgs args, SKBitmap image, Rectangle rectangle)
     {

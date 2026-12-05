@@ -30,8 +30,6 @@ namespace ShareX.ScreenRecordingLib.Native;
 internal static unsafe partial class NativeMethods
 {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("d3dcompiler_47.dll", ExactSpelling = true, CharSet = CharSet.Ansi)]
-    public static extern HRESULT D3DCompile(void* source, nuint sourceLength, string? sourceName,
-        nint defines, nint include, string entryPoint, string target, uint flags, uint effectFlags,
-        out nint code, out nint errors);
+    [LibraryImport("d3dcompiler_47.dll", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial HRESULT D3DCompile(void* source, nuint sourceLength, string? sourceName, nint defines, nint include, string entryPoint, string target, uint flags, uint effectFlags, out nint code, out nint errors);
 }

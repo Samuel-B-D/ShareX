@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -24,6 +24,7 @@
 #endregion License Information (GPL v3)
 
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib
@@ -52,7 +53,7 @@ namespace ShareX.HelpersLib
                 if (!enabled)
                 {
                     TimeCaps timeCaps = new TimeCaps();
-                    uint result = NativeMethods.TimeGetDevCaps(ref timeCaps, (uint)Marshal.SizeOf<TimeCaps>());
+                    uint result = NativeMethods.TimeGetDevCaps(ref timeCaps, (uint)Unsafe.SizeOf<TimeCaps>());
 
                     if (result == 0)
                     {

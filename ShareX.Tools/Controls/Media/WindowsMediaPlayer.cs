@@ -1,4 +1,4 @@
-#region License Information (GPL v3)
+﻿#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -45,7 +45,7 @@ public sealed record VideoPlaybackInfo(double Duration, int Width, int Height);
 /// Playback never copies frames through managed memory or starts another process.
 /// All public operations and events run on the Avalonia UI thread.
 /// </summary>
-public sealed class WindowsMediaPlayer : NativeControlHost, IDisposable
+public sealed partial class WindowsMediaPlayer : NativeControlHost, IDisposable
 {
     private readonly DispatcherTimer _positionTimer;
     private readonly DispatcherTimer _videoTimer;
@@ -413,7 +413,7 @@ public sealed class WindowsMediaPlayer : NativeControlHost, IDisposable
     private void PresentVideo(bool repaint)
     {
         if (_engine == null || _presenter == null || _duration <= 0 || _window == 0 || !GetClientRect(_window, out RawRect rectangle)) return;
-        _presenter.Present(_engine, rectangle, repaint);
+        _presenter.Present(_engine, new Vortice.RawRect(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom), repaint);
     }
 
     private void QueueVideoUpdate()
@@ -528,6 +528,12 @@ public sealed class WindowsMediaPlayer : NativeControlHost, IDisposable
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate nint WindowSubclass(nint window, uint message, nuint wParam, nint lParam, nuint id, nuint data);
 
+    // Local blittable copy: source generated P/Invokes only accept structs declared in the same assembly.
+    private struct RawRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private unsafe struct PaintStruct
     {
@@ -539,43 +545,44 @@ public sealed class WindowsMediaPlayer : NativeControlHost, IDisposable
         public fixed byte Reserved[32];
     }
 
-    [DllImport("user32.dll")]
-    private static extern nint BeginPaint(nint window, out PaintStruct paint);
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
+    private static partial nint BeginPaint(nint window, out PaintStruct paint);
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EndPaint(nint window, ref PaintStruct paint);
-    [DllImport("user32.dll")]
-    private static extern int FillRect(nint dc, ref RawRect rectangle, nint brush);
-    [DllImport("gdi32.dll")]
-    private static extern nint GetStockObject(int objectType);
-    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint CreateWindowEx(uint extendedStyle, string className, string title, uint style,
-        int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
-    [DllImport("user32.dll")]
+    private static partial bool EndPaint(nint window, ref PaintStruct paint);
+    [LibraryImport("user32.dll")]
+    private static partial int FillRect(nint dc, ref RawRect rectangle, nint brush);
+    [LibraryImport("gdi32.dll")]
+    private static partial nint GetStockObject(int objectType);
+    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    private static partial nint CreateWindowEx(uint extendedStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyWindow(nint window);
-    [DllImport("user32.dll")]
+    private static partial bool DestroyWindow(nint window);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetClientRect(nint window, out RawRect rectangle);
-    [DllImport("user32.dll")]
-    private static extern nint SetCapture(nint window);
-    [DllImport("user32.dll")]
-    private static extern nint GetCapture();
-    [DllImport("user32.dll")]
+    private static partial bool GetClientRect(nint window, out RawRect rectangle);
+    [LibraryImport("user32.dll")]
+    private static partial nint SetCapture(nint window);
+    [LibraryImport("user32.dll")]
+    [SuppressGCTransition]
+    private static partial nint GetCapture();
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ReleaseCapture();
-    [DllImport("user32.dll")]
+    private static partial bool ReleaseCapture();
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool InvalidateRect(nint window, nint rectangle, [MarshalAs(UnmanagedType.Bool)] bool erase);
-    [DllImport("comctl32.dll")]
+    private static partial bool InvalidateRect(nint window, nint rectangle, [MarshalAs(UnmanagedType.Bool)] bool erase);
+    [LibraryImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowSubclass(nint window, WindowSubclass procedure, nuint id, nuint data);
-    [DllImport("comctl32.dll")]
+    private static partial bool SetWindowSubclass(nint window, WindowSubclass procedure, nuint id, nuint data);
+    [LibraryImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool RemoveWindowSubclass(nint window, WindowSubclass procedure, nuint id);
-    [DllImport("comctl32.dll")]
-    private static extern nint DefSubclassProc(nint window, uint message, nuint wParam, nint lParam);
-    [DllImport("kernel32.dll")]
+    private static partial bool RemoveWindowSubclass(nint window, WindowSubclass procedure, nuint id);
+    [LibraryImport("comctl32.dll")]
+    private static partial nint DefSubclassProc(nint window, uint message, nuint wParam, nint lParam);
+    [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetEvent(nint handle);
+    private static partial bool SetEvent(nint handle);
 }

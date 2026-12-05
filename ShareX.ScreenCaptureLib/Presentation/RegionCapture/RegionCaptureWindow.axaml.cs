@@ -2075,8 +2075,15 @@ public partial class RegionCaptureWindow : Window
 
         double screenX = _request.ScreenBounds.X + Math.Round(imagePoint.X);
         double screenY = _request.ScreenBounds.Y + Math.Round(imagePoint.Y);
-        SimpleWindowInfo? candidate = _windows.FirstOrDefault(window =>
-            ContainsPoint(window.Rectangle, screenX, screenY));
+        SimpleWindowInfo? candidate = null;
+        foreach (SimpleWindowInfo window in _windows)
+        {
+            if (ContainsPoint(window.Rectangle, screenX, screenY))
+            {
+                candidate = window;
+                break;
+            }
+        }
 
         if (candidate == null)
         {
@@ -2351,6 +2358,10 @@ public partial class RegionCaptureWindow : Window
         using ILockedFramebuffer framebuffer = _magnifierBitmap.Lock();
         byte* destination = (byte*)framebuffer.Address;
 
+        // Opaque BGRA pixels (the screenshot) are copied as they are, anything else goes through GetWorkspacePixel.
+        bool hasBuffer = _editorWorkspace.TryGetWorkspacePixelBuffer(out nint buffer, out int bufferStride, out int bufferWidth,
+            out int bufferHeight, out SKColorType bufferColorType) && bufferColorType == SKColorType.Bgra8888;
+
         for (int y = 0; y < count; y++)
         {
             byte* row = destination + y * framebuffer.RowBytes;
@@ -2359,6 +2370,18 @@ public partial class RegionCaptureWindow : Window
             for (int x = 0; x < count; x++)
             {
                 int sourceX = Math.Clamp(centerX + x - radius, 0, _imageWidth - 1);
+
+                if (hasBuffer && sourceX < bufferWidth && sourceY < bufferHeight)
+                {
+                    uint pixel = *(uint*)((byte*)buffer + (long)sourceY * bufferStride + sourceX * 4L);
+
+                    if (pixel >> 24 == 255)
+                    {
+                        *(uint*)(row + x * 4) = pixel;
+                        continue;
+                    }
+                }
+
                 SKColor color = _editorWorkspace.GetWorkspacePixel(sourceX, sourceY);
                 int offset = x * 4;
                 row[offset] = color.Blue;

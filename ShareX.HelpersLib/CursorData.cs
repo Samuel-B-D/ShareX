@@ -26,6 +26,7 @@
 using SkiaSharp;
 using System;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShareX.HelpersLib
@@ -53,12 +54,12 @@ namespace ShareX.HelpersLib
             IsVisible = false;
 
             CursorInfo cursorInfo = new CursorInfo();
-            cursorInfo.cbSize = Marshal.SizeOf(cursorInfo);
+            cursorInfo.cbSize = Unsafe.SizeOf<CursorInfo>();
 
             if (NativeMethods.GetCursorInfo(out cursorInfo))
             {
                 Handle = cursorInfo.hCursor;
-                Position = cursorInfo.ptScreenPos;
+                Position = (Point)cursorInfo.ptScreenPos;
                 Size = Size.Empty;
                 SizeMultiplier = GetCursorSizeMultiplier();
                 IsVisible = cursorInfo.flags == NativeConstants.CURSOR_SHOWING;

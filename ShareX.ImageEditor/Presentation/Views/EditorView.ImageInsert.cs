@@ -470,8 +470,9 @@ namespace ShareX.ImageEditor.Presentation.Views
             public int Y;
         }
 
-        [DllImport("user32.dll")]
+        [LibraryImport("user32.dll")]
+        [SuppressGCTransition]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
+        private static partial bool GetCursorPos(out NativePoint point);
     }
 }
