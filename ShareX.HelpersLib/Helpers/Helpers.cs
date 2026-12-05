@@ -622,25 +622,6 @@ namespace ShareX.HelpersLib
             }
         }
 
-        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "ShareX assemblies are rooted with TrimmerRootAssembly, so every subclass and its constructor is kept.")]
-        [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "ShareX assemblies are rooted with TrimmerRootAssembly, so every subclass and its constructor is kept.")]
-        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "ShareX assemblies are rooted with TrimmerRootAssembly, so every subclass and its constructor is kept.")]
-        public static IEnumerable<T> GetInstances<T>() where T : class
-        {
-            Type baseType = typeof(T);
-            Assembly assembly = baseType.Assembly;
-            return assembly.GetTypes().Where(t => t.IsClass && t.IsSubclassOf(baseType) && t.GetConstructor(Type.EmptyTypes) != null).
-                Select(t => Activator.CreateInstance(t) as T);
-        }
-
-        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "ShareX assemblies are rooted with TrimmerRootAssembly, so every subclass is kept.")]
-        public static IEnumerable<Type> FindSubclassesOf<T>()
-        {
-            Type baseType = typeof(T);
-            Assembly assembly = baseType.Assembly;
-            return assembly.GetTypes().Where(t => t.IsSubclassOf(baseType));
-        }
-
         public static string GetOperatingSystemProductName(bool includeBit = false)
         {
             string productName = RegistryHelpers.GetValueString(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName", RegistryHive.LocalMachine);

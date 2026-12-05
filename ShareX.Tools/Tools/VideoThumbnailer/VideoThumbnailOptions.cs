@@ -27,11 +27,13 @@
 
 using ShareX.Copying;
 using ShareX.HelpersLib;
+using ShareX.Metadata;
 using System.ComponentModel;
 
 namespace ShareX.Tools
 {
     [GenerateDeepCopy]
+    [GenerateMetadata]
     public partial class VideoThumbnailOptions
     {
         [Category("Thumbnails"), DefaultValue(ThumbnailLocationType.DefaultFolder), Description("Create thumbnails in default screenshot folder, same folder as the media file or in a custom folder.")]

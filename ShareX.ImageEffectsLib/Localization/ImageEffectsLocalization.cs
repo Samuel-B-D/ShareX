@@ -25,8 +25,7 @@
 
 using ShareX.HelpersLib;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
+using ShareX.Metadata;
 using System.Text.RegularExpressions;
 
 namespace ShareX.ImageEffectsLib.Localization;
@@ -35,16 +34,16 @@ internal static class ImageEffectsLocalization
 {
     public static string GetEffectName(Type effectType)
     {
-        string fallback = effectType.GetCustomAttribute<DescriptionAttribute>()?.Description ?? Helpers.GetProperName(effectType.Name);
+        string fallback = TypeMetadataRegistry.Find(effectType)?.GetAttribute<DescriptionAttribute>()?.Description ?? Helpers.GetProperName(effectType.Name);
         return Get("ImageEffect_" + effectType.Name, fallback);
     }
 
-    public static string GetPropertyName(PropertyDescriptor property)
+    public static string GetPropertyName(MemberMetadata property)
     {
         return Get("ImageEffectProperty_" + property.Name, Helpers.GetProperName(property.DisplayName));
     }
 
-    public static string GetPropertyDescription(Type effectType, PropertyDescriptor property)
+    public static string GetPropertyDescription(Type effectType, MemberMetadata property)
     {
         if (string.IsNullOrWhiteSpace(property.Description))
         {
@@ -54,12 +53,10 @@ internal static class ImageEffectsLocalization
         return Get($"ImageEffectPropertyDescription_{effectType.Name}_{property.Name}", property.Description);
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Effect option enums live in ShareX assemblies, which are rooted with TrimmerRootAssembly; enum fields are always kept with their type.")]
     public static string GetEnumValue(Type enumType, object value)
     {
         string name = Enum.GetName(enumType, value) ?? value.ToString() ?? string.Empty;
-        FieldInfo? field = enumType.GetField(name);
-        string fallback = field?.GetCustomAttribute<DescriptionAttribute>()?.Description ?? Helpers.GetProperName(name);
+        string fallback = TypeMetadataRegistry.FindEnumInfo(enumType, name)?.Description ?? Helpers.GetProperName(name);
         string resourceType = enumType.Name switch
         {
             nameof(ImageContentAlignment) => "ContentAlignment",

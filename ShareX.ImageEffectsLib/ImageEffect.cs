@@ -24,6 +24,7 @@
 #endregion License Information (GPL v3)
 
 using ShareX.Copying;
+using ShareX.Metadata;
 using ShareX.HelpersLib.Json;
 using ShareX.ImageEffectsLib.Localization;
 using SkiaSharp;
@@ -35,6 +36,7 @@ namespace ShareX.ImageEffectsLib
     // Not inherited by the concrete effect types, so the converter can serialize them with their own metadata.
     [JsonConverter(typeof(ImageEffectJsonConverter))]
     [GenerateDeepCopy]
+    [GenerateMetadata]
     public abstract partial class ImageEffect
     {
         [DefaultValue(true), Browsable(false)]

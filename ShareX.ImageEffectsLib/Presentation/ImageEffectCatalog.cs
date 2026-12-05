@@ -24,7 +24,7 @@
 #endregion License Information (GPL v3)
 
 using ShareX.ImageEffectsLib.Localization;
-using System.Diagnostics.CodeAnalysis;
+using ShareX.Metadata;
 
 namespace ShareX.ImageEffectsLib;
 
@@ -32,8 +32,7 @@ public sealed record ImageEffectDefinition(string CategoryResourceKey, Type Effe
 {
     public string Category => Strings.ResourceManager.GetString(CategoryResourceKey, Strings.Culture) ?? CategoryResourceKey;
     public string Name => ImageEffectsLocalization.GetEffectName(EffectType);
-    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Effect types live in ShareX.ImageEffectsLib, which is rooted with TrimmerRootAssembly.")]
-    public ImageEffect Create() => (ImageEffect)Activator.CreateInstance(EffectType)!;
+    public ImageEffect Create() => (ImageEffect)TypeMetadataRegistry.Get(EffectType).Factory!();
 }
 
 public static class ImageEffectCatalog

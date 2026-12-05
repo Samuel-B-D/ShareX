@@ -31,6 +31,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using ShareX.Metadata;
 using System.Threading.Tasks;
 using MessageBox = ShareX.AvaloniaUI.MessageBox;
 using MessageBoxButtons = ShareX.AvaloniaUI.MessageBoxButtons;
@@ -253,22 +254,19 @@ namespace ShareX.HelpersLib
             }
         }
 
-        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only called on ShareX settings and effect types, whose assemblies are rooted with TrimmerRootAssembly.")]
+        /// <summary>
+        /// Sets every property that has a [DefaultValue] to that value. The type of <paramref name="self"/> must be marked with
+        /// [GenerateMetadata], which provides the properties without reflection.
+        /// </summary>
         public static void ApplyDefaultPropertyValues(this object self)
         {
-            foreach (PropertyDescriptor prop in TypeDescriptor.GetProperties(self))
+            foreach (MemberMetadata member in TypeMetadataRegistry.Get(self.GetType()).Properties)
             {
-                if (prop.Attributes[typeof(DefaultValueAttribute)] is DefaultValueAttribute attr)
+                if (member.CanWrite && member.TryGetDefaultValue(out object value))
                 {
-                    prop.SetValue(self, attr.Value);
+                    member.SetValue(self, value);
                 }
             }
-        }
-
-        public static string GetDescription(this Type type)
-        {
-            DescriptionAttribute[] attributes = (DescriptionAttribute[])type.GetCustomAttributes(typeof(DescriptionAttribute), false);
-            return attributes.Length > 0 ? attributes[0].Description : type.Name;
         }
 
         public static IEnumerable<T> TakeLast<T>(this IEnumerable<T> source, int count)

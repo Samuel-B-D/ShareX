@@ -23,14 +23,22 @@
 
 #endregion License Information (GPL v3)
 
-using ShareX.HelpersLib;
+using ShareX.Generated;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace ShareX.UploadersLib
 {
-    public static class UploaderFactory
+    public static partial class UploaderFactory
     {
+        // Generated: one factory per concrete uploader service of this assembly. Replaces Assembly.GetTypes(), which needs
+        // the metadata and constructor of every type to be kept by the trimmer.
+        [GenerateTypeFactories]
+        private static partial (Type Type, Func<IUploaderService> Create)[] GetServiceFactories();
+
+        private static readonly IUploaderService[] Services = GetServiceFactories().Select(x => x.Create()).ToArray();
+
         public static List<IUploaderService> AllServices { get; } = new List<IUploaderService>();
         public static List<IGenericUploaderService> AllGenericUploaderServices { get; } = new List<IGenericUploaderService>();
         public static Dictionary<ImageDestination, ImageUploaderService> ImageUploaderServices { get; } = CacheServices<ImageDestination, ImageUploaderService>();
@@ -41,7 +49,7 @@ namespace ShareX.UploadersLib
 
         private static Dictionary<T, T2> CacheServices<T, T2>() where T2 : UploaderService<T>
         {
-            IEnumerable<T2> instances = Helpers.GetInstances<T2>();
+            T2[] instances = Services.OfType<T2>().ToArray();
 
             AllServices.AddRange(instances.OfType<IUploaderService>());
             AllGenericUploaderServices.AddRange(instances.OfType<IGenericUploaderService>());

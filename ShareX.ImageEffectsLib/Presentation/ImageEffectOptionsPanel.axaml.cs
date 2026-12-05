@@ -33,9 +33,8 @@ using Avalonia.Media;
 using ShareX.HelpersLib;
 using ShareX.ImageEffectsLib.Localization;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
+using ShareX.Metadata;
 using System.Globalization;
-using System.Reflection;
 using DrawingColor = System.Drawing.Color;
 using DrawingPoint = System.Drawing.Point;
 using DrawingSize = System.Drawing.Size;
@@ -89,13 +88,13 @@ public partial class ImageEffectOptionsPanel : UserControl
         });
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Image effect types live in ShareX.ImageEffectsLib, which is rooted with TrimmerRootAssembly.")]
     private void BuildEditors()
     {
         if (_effect == null) return;
 
-        foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(_effect).Cast<PropertyDescriptor>()
-            .Where(x => x.IsBrowsable && !x.IsReadOnly))
+        // Generated metadata ([GenerateMetadata] on ImageEffect) instead of TypeDescriptor, which needs every effect property kept.
+        foreach (MemberMetadata property in TypeMetadataRegistry.Get(_effect.GetType()).Properties
+            .Where(x => x.IsBrowsable && x.CanWrite))
         {
             Grid row = new() { ColumnDefinitions = new ColumnDefinitions("140,*"), ColumnSpacing = 10, MinHeight = 36 };
             TextBlock label = new()
@@ -125,10 +124,10 @@ public partial class ImageEffectOptionsPanel : UserControl
         }
     }
 
-    private Control CreateEditor(PropertyDescriptor property)
+    private Control CreateEditor(MemberMetadata property)
     {
         object? value = property.GetValue(_effect);
-        Type type = property.PropertyType;
+        Type type = property.MemberType;
 
         if (type == typeof(bool))
         {
@@ -146,7 +145,7 @@ public partial class ImageEffectOptionsPanel : UserControl
             return toggle;
         }
 
-        if (type.IsEnum && type.GetCustomAttribute<FlagsAttribute>() != null)
+        if (type.IsEnum && TypeMetadataRegistry.IsFlagsEnum(type))
         {
             return CreateFlagsEditor(property, type, value);
         }
@@ -240,7 +239,7 @@ public partial class ImageEffectOptionsPanel : UserControl
             VerticalContentAlignment = VerticalAlignment.Center
         };
         textBox.TextChanged += (_, _) => SetFromText(property, textBox.Text);
-        string? editorName = property.Attributes.OfType<EditorAttribute>().FirstOrDefault()?.EditorTypeName;
+        string? editorName = property.GetAttribute<EditorAttribute>()?.EditorTypeName;
         if (type == typeof(string) && editorName != null &&
             (editorName.Contains("FileNameEditor", StringComparison.Ordinal) ||
              editorName.Contains("DirectoryNameEditor", StringComparison.Ordinal)))
@@ -392,15 +391,26 @@ public partial class ImageEffectOptionsPanel : UserControl
         ShowButtonSpinner = false
     };
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Effect property types are primitives, enums or System.Drawing types whose TypeConverterAttribute targets are preserved by the trimmer.")]
-    private void SetFromText(PropertyDescriptor property, string? text)
+    private void SetFromText(MemberMetadata property, string? text)
     {
         try
         {
-            TypeConverter converter = property.Converter;
-            object? value = converter.CanConvertFrom(typeof(string))
-                ? converter.ConvertFromString(null, CultureInfo.CurrentCulture, text ?? string.Empty)
-                : text;
+            // No TypeDescriptor lookup (not trim safe): the few property types edited as text are converted explicitly.
+            object? value;
+
+            if (property.MemberType == typeof(string))
+            {
+                value = text ?? string.Empty;
+            }
+            else if (property.MemberType == typeof(ImageFont))
+            {
+                value = new ImageFontConverter().ConvertFromString(null, CultureInfo.CurrentCulture, text ?? string.Empty);
+            }
+            else
+            {
+                value = Convert.ChangeType(text ?? string.Empty, Nullable.GetUnderlyingType(property.MemberType) ?? property.MemberType, CultureInfo.CurrentCulture);
+            }
+
             Apply(property, value);
         }
         catch (Exception ex)
@@ -409,7 +419,7 @@ public partial class ImageEffectOptionsPanel : UserControl
         }
     }
 
-    private void Apply(PropertyDescriptor property, object? value)
+    private void Apply(MemberMetadata property, object? value)
     {
         if (_effect == null) return;
 
@@ -426,7 +436,7 @@ public partial class ImageEffectOptionsPanel : UserControl
     }
 
     // Flags enums such as image sides get one check box per flag, so several can be picked at once.
-    private Control CreateFlagsEditor(PropertyDescriptor property, Type type, object? value)
+    private Control CreateFlagsEditor(MemberMetadata property, Type type, object? value)
     {
         long current = value == null ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
         WrapPanel panel = new() { Orientation = Orientation.Horizontal };
@@ -453,7 +463,7 @@ public partial class ImageEffectOptionsPanel : UserControl
         return panel;
     }
 
-    private void ApplyConvertedNumber(PropertyDescriptor property, Type type, decimal value)
+    private void ApplyConvertedNumber(MemberMetadata property, Type type, decimal value)
     {
         try
         {
@@ -467,11 +477,14 @@ public partial class ImageEffectOptionsPanel : UserControl
 
     private void NotifyChanged() => _changed?.Invoke();
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Effect property types are primitives, enums or System.Drawing types whose TypeConverterAttribute targets are preserved by the trimmer.")]
-    private static string ConvertPropertyToString(PropertyDescriptor property, object? value)
+    private static string ConvertPropertyToString(MemberMetadata property, object? value)
     {
-        try { return property.Converter.ConvertToString(null, CultureInfo.CurrentCulture, value) ?? string.Empty; }
-        catch { return value?.ToString() ?? string.Empty; }
+        if (value is ImageFont font)
+        {
+            return new ImageFontConverter().ConvertToString(null, CultureInfo.CurrentCulture, font) ?? string.Empty;
+        }
+
+        return Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
     }
 
     private static bool IsNumeric(Type type) => Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is

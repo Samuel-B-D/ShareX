@@ -28,10 +28,13 @@ using ShareX.UploadersLib.FileUploaders;
 using ShareX.UploadersLib.ImageUploaders;
 using ShareX.UploadersLib.TextUploaders;
 using ShareX.UploadersLib.URLShorteners;
+using ShareX.Metadata;
 using System.Collections.Generic;
 
 namespace ShareX.UploadersLib
 {
+    // Metadata (members, attributes, factories) of this class and of the settings classes it uses for the destination settings pages.
+    [GenerateMetadata(IncludeMemberTypes = true)]
     public class UploadersConfig : SettingsBase<UploadersConfig>
     {
         #region Image uploaders

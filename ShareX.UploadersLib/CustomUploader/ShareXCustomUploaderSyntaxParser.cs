@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using ShareX.Generated;
 using ShareX.HelpersLib;
 using System;
 using System.Collections.Generic;
@@ -30,9 +31,13 @@ using System.Linq;
 
 namespace ShareX.UploadersLib
 {
-    public class ShareXCustomUploaderSyntaxParser : ShareXSyntaxParser
+    public partial class ShareXCustomUploaderSyntaxParser : ShareXSyntaxParser
     {
-        private static IEnumerable<CustomUploaderFunction> Functions = Helpers.GetInstances<CustomUploaderFunction>();
+        // Generated: one factory per custom uploader function of this assembly (replaces Assembly.GetTypes()).
+        [GenerateTypeFactories]
+        private static partial (Type Type, Func<CustomUploaderFunction> Create)[] GetFunctionFactories();
+
+        private static readonly IEnumerable<CustomUploaderFunction> Functions = GetFunctionFactories().Select(x => x.Create()).ToArray();
 
         public string FileName { get; set; }
         public string Input { get; set; }

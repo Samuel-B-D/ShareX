@@ -27,12 +27,14 @@
 
 using ShareX.Copying;
 using ShareX.HelpersLib;
+using ShareX.Metadata;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace ShareX.Tools
 {
     [GenerateDeepCopy]
+    [GenerateMetadata]
     public partial class IndexerSettings
     {
         [Category("Indexer"), DefaultValue(IndexerOutput.Html), Description("Indexer output type.")]
