@@ -417,7 +417,7 @@ namespace ShareX.ImageEditor.Presentation.Rendering
         [return: MarshalAs(UnmanagedType.Bool)]
         private static partial bool DeleteObject(IntPtr hObject);
 
-        [LibraryImport("gdi32.dll", SetLastError = true)]
+        [LibraryImport("gdi32.dll", EntryPoint = "GetObjectW", SetLastError = true)]
         private static partial int GetObject(IntPtr hgdiobj, int cbBuffer, out BITMAP lpvObject);
 
         [LibraryImport("gdi32.dll", SetLastError = true)]
