@@ -214,6 +214,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             CloakBeforeFirstShow();
             Show();
+
+            // After a long time hidden (memory released) the first frame showed the window all white: nothing in it was
+            // marked as changed. Redraw all of it.
+            foreach (Visual visual in this.GetVisualDescendants())
+            {
+                visual.InvalidateVisual();
+            }
+
+            InvalidateVisual();
         }
 
         if (WindowState == Avalonia.Controls.WindowState.Minimized)
