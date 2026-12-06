@@ -965,6 +965,17 @@ namespace ShareX.ImageEditor.Presentation.Views
             {
                 scrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden;
                 scrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
+
+                // The screenshot is shown at 1/DPI zoom so one image pixel is one screen pixel. Layout rounding snaps the
+                // centred, scaled containers to device pixels separately and moves the image by about a pixel: off here.
+                scrollViewer.UseLayoutRounding = false;
+                foreach (Avalonia.LogicalTree.ILogical child in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(scrollViewer))
+                {
+                    if (child is Avalonia.Layout.Layoutable layoutable)
+                    {
+                        layoutable.UseLayoutRounding = false;
+                    }
+                }
             }
         }
 
