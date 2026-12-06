@@ -893,8 +893,27 @@ public partial class RegionCaptureWindow : Window
         }
     }
 
+    // A tool window: ShowInTaskbar only removes the taskbar button, and the window (the prepared one stays shown, cloaked)
+    // was listed in Alt+Tab and Win+Tab. Set once shown: Avalonia rewrites the extended styles when it shows the window.
+    private void ApplyToolWindowStyle()
+    {
+        IntPtr handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        const int GwlExStyle = -20;
+        long exStyle = NativeMethods.GetWindowLong(handle, GwlExStyle).ToInt64();
+        if ((exStyle & (long)WindowStyles.WS_EX_TOOLWINDOW) == 0)
+        {
+            NativeMethods.SetWindowLong(handle, GwlExStyle, new IntPtr(exStyle | (long)WindowStyles.WS_EX_TOOLWINDOW));
+        }
+    }
+
     private async void OnOpened(object? sender, EventArgs e)
     {
+        ApplyToolWindowStyle();
         if (_prewarmed && _request == null)
         {
             // Shown cloaked ahead of time; the capture starts in CaptureAsync(request).
@@ -910,6 +929,8 @@ public partial class RegionCaptureWindow : Window
                 {
                     root.Opacity = 0;
                 }
+
+                RegionCaptureIntegration.RaiseWindowPrepared();
             }));
             return;
         }

@@ -11,6 +11,9 @@
     <Configurations>Release;Debug;Steam;MicrosoftStore;MicrosoftStoreDebug</Configurations>
     <Platforms>x86</Platforms>
     <!-- Report trimming and NativeAOT problems at build time in every project, not only when publishing. -->
+    <!-- NU1507: the machine's NuGet configuration may define several package sources without source mapping; every
+         package of ShareX comes from nuget.org, so the warning is noise here. -->
+    <NoWarn>$(NoWarn);NU1507</NoWarn>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>

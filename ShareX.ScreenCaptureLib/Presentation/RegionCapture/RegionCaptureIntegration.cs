@@ -283,6 +283,11 @@ public static class RegionCaptureIntegration
     }
 
     /// <summary>Hides the prewarmed window again when a capture was aborted before the region capture started.</summary>
+    /// <summary>Raised on the UI thread once a prepared (cloaked) capture window has rendered: its memory is in use now.</summary>
+    public static event Action? WindowPrepared;
+
+    internal static void RaiseWindowPrepared() => WindowPrepared?.Invoke();
+
     public static void ConcealPrewarmedWindow()
     {
         Dispatcher.UIThread.Post(() => _prewarmedWindow?.Conceal());

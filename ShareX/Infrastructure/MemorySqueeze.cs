@@ -62,14 +62,14 @@ internal static class MemorySqueeze
     // The settling time after the start (armed once StartupSettled completed: the first frame and the warm-ups are
     // done, so a short quiet period is enough), and the retry time while a task is running.
     private static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromSeconds(1);
 
     // Nothing of ShareX shown (every window hidden to the tray or minimized): the user is gone, but let a closing
     // workflow (a toast, a window about to open) finish.
-    private static readonly TimeSpan HiddenDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan HiddenDelay = TimeSpan.Zero;
 
     // Windows shown but none active: ShareX is not in use.
-    private static readonly TimeSpan InactiveDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan InactiveDelay = TimeSpan.FromSeconds(15);
 
 
     private static DispatcherTimer? _timer;
@@ -96,7 +96,11 @@ internal static class MemorySqueeze
             Window.IsActiveProperty.Changed.AddClassHandler<Window>((_, _) => Evaluate());
             Visual.IsVisibleProperty.Changed.AddClassHandler<Window>((_, _) => Evaluate());
             Window.WindowStateProperty.Changed.AddClassHandler<Window>((_, _) => Evaluate());
+            // A closed window (a toast, the region capture) is not hidden first: look again once it is gone.
+            Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => Dispatcher.UIThread.Post(Evaluate));
             RenderingPolicy.SwitchedToCpu += OnTaskCompleted;
+            // The capture window prepared again after a capture (or Escape): trim right away if ShareX is idle.
+            ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCaptureIntegration.WindowPrepared += () => ScheduleRegrowthCheck(RegrowthChecks);
         }
 
         _startPending = true;
@@ -262,8 +266,17 @@ internal static class MemorySqueeze
             ProcessMemory.Read(out long workingSetBefore, out long privateBefore);
 
             // What only open windows need: the editor's rendered emoji, Skia's font and resource caches.
-            ImageEditorCaches.Release();
-            SKGraphics.PurgeAllCaches();
+            // Only on the UI thread and with no window shown: purging them while a window draws (one opening just as
+            // the squeeze starts) left it white.
+            Dispatcher.UIThread.Invoke(() =>
+            {
+                GetWindowState(out bool anyShown, out bool anyActive);
+                if (!anyShown && !anyActive)
+                {
+                    ImageEditorCaches.Release();
+                    SKGraphics.PurgeAllCaches();
+                }
+            });
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -298,6 +311,54 @@ internal static class MemorySqueeze
         finally
         {
             Volatile.Write(ref _running, 0);
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                Dispatcher.UIThread.Post(() => ScheduleRegrowthCheck(RegrowthChecks));
+            }
+        }
+    }
+
+    // Work that runs right after a squeeze (the region capture window prepared again after a capture, the tray menu's
+    // clean-up) brings pages back: while ShareX stays idle, trim them again a few times shortly after.
+    private const int RegrowthChecks = 6;
+    private static readonly TimeSpan RegrowthDelay = TimeSpan.FromSeconds(0.5);
+    private const long RegrowthThreshold = 6L * 1024 * 1024;
+    private static DispatcherTimer? _regrowthTimer;
+    private static int _regrowthLeft;
+
+    private static void ScheduleRegrowthCheck(int checks)
+    {
+        _regrowthLeft = checks;
+        if (_regrowthTimer == null)
+        {
+            _regrowthTimer = new DispatcherTimer { Interval = RegrowthDelay };
+            _regrowthTimer.Tick += OnRegrowthTick;
+        }
+
+        _regrowthTimer.Stop();
+        _regrowthTimer.Start();
+    }
+
+    private static void OnRegrowthTick(object? sender, EventArgs e)
+    {
+        GetWindowState(out bool anyShown, out bool anyActive);
+        if (anyShown || anyActive || ApplicationLifecycle.IsClosing || TaskManager.IsBusy || ScreenRecordManager.IsRecording
+            || --_regrowthLeft <= 0)
+        {
+            _regrowthTimer!.Stop();
+        }
+
+        if (anyShown || anyActive || ApplicationLifecycle.IsClosing || TaskManager.IsBusy || ScreenRecordManager.IsRecording)
+        {
+            return;
+        }
+
+        ProcessMemory.Read(out long workingSet, out _);
+        if (workingSet > RegrowthThreshold)
+        {
+            ProcessMemory.EmptyWorkingSet();
+            ProcessMemory.Read(out long after, out _);
+            DebugHelper.WriteLine("Memory squeeze (regrowth): working set {0} -> {1} MB.", ToMegabytes(workingSet), ToMegabytes(after));
         }
     }
 

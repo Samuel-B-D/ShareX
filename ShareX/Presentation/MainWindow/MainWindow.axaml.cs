@@ -397,6 +397,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Topmost = true,
         Opacity = 0,
         Background = Brushes.Transparent,
+        // On the GPU renderer Opacity alone does not hide the window: it showed as a black rectangle under the menu.
+        TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
         RequestedThemeVariant = ThemeManager.GetCurrentTheme()
     };
 

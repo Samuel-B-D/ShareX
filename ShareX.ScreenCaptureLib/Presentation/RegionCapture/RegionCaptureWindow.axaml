@@ -47,10 +47,13 @@
         <views:EditorView x:Name="EditorWorkspace"/>
 
         <!-- The region overlay uses image-pixel coordinates and is scaled once to physical pixels. -->
+        <!-- No layout rounding: it moved this pixel-exact layer by about a pixel at fractional scaling. -->
         <LayoutTransformControl x:Name="RegionTransform"
+                                UseLayoutRounding="False"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
             <Grid x:Name="RegionInputSurface"
+                  UseLayoutRounding="False"
                   Background="Transparent"
                   Focusable="True"
                   PointerPressed="OnRegionPointerPressed"
@@ -58,9 +61,10 @@
                   PointerReleased="OnRegionPointerReleased"
                   PointerWheelChanged="OnRegionPointerWheelChanged">
                 <capture:RegionSelectionOverlay x:Name="RegionOverlay"
+                                                UseLayoutRounding="False"
                                                 AccentBrush="{DynamicResource ShareX.Brush.Accent.Start}"
                                                 IsHitTestVisible="False"/>
-                <Canvas x:Name="RegionResizeNodeCanvas" IsVisible="False"/>
+                <Canvas x:Name="RegionResizeNodeCanvas" IsVisible="False" UseLayoutRounding="False"/>
             </Grid>
         </LayoutTransformControl>
 
