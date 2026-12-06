@@ -70,16 +70,49 @@ public sealed partial class WindowsTrayIcon : IDisposable
     public void SetIcon(byte[] bytes)
     {
         int size = NativeMethods.GetSystemMetrics(SystemMetric.SM_CXSMICON);
-        using SKBitmap bitmap = SkiaImageHelpers.DecodeIcon(bytes, size);
-        using MemoryStream stream = new();
-        bitmap.Save(stream, SKEncodedImageFormat.Png);
-        byte[] png = stream.ToArray();
-        IntPtr replacement = CreateIconFromResourceEx(png, (uint)png.Length, true, 0x30000, size, size, 0);
+        // The icon file has a frame of exactly this size (16, 32, 48 or 256 pixels): Windows makes the icon from its bytes as
+        // they are. Decoding the frame with Skia, scaling it and encoding it as PNG again costs milliseconds of the start.
+        byte[] frame = FindIconFrame(bytes, size);
+        IntPtr replacement;
+        if (frame != null)
+        {
+            replacement = CreateIconFromResourceEx(frame, (uint)frame.Length, true, 0x30000, size, size, 0);
+        }
+        else
+        {
+            // No frame of this size (a display scale of 125% or 150%): the nearest larger one, scaled with Skia's filter.
+            using SKBitmap bitmap = SkiaImageHelpers.DecodeIcon(bytes, size);
+            using MemoryStream stream = new();
+            bitmap.Save(stream, SKEncodedImageFormat.Png);
+            byte[] png = stream.ToArray();
+            replacement = CreateIconFromResourceEx(png, (uint)png.Length, true, 0x30000, size, size, 0);
+        }
+
         if (replacement == IntPtr.Zero) throw new Win32Exception();
         IntPtr previous = icon;
         icon = replacement;
         Update();
         if (previous != IntPtr.Zero) NativeMethods.DestroyIcon(previous);
+    }
+
+    /// <summary>The image data (PNG, or DIB) of the frame of an .ico file that is exactly <paramref name="size"/> pixels wide, or null.</summary>
+    private static byte[] FindIconFrame(byte[] icon, int size)
+    {
+        const int headerSize = 6, entrySize = 16;
+        if (icon.Length < headerSize) return null;
+        int count = BitConverter.ToUInt16(icon, 4);
+        for (int i = 0; i < count && headerSize + (i + 1) * entrySize <= icon.Length; i++)
+        {
+            int entry = headerSize + i * entrySize;
+            int width = icon[entry] == 0 ? 256 : icon[entry];
+            int height = icon[entry + 1] == 0 ? 256 : icon[entry + 1];
+            if (width != size || height != size) continue;
+            int length = BitConverter.ToInt32(icon, entry + 8);
+            int offset = BitConverter.ToInt32(icon, entry + 12);
+            if (length <= 0 || offset < 0 || offset + length > icon.Length) return null;
+            return icon.AsSpan(offset, length).ToArray();
+        }
+        return null;
     }
 
     private void Update()
