@@ -29,7 +29,7 @@ namespace ShareX.AvaloniaUI.Integration;
 
 public enum GpuAccelerationMode
 {
-    /// <summary>The CPU draws the UI; the GPU only while a heavy window (region capture, an editor) is open, and for a while after.</summary>
+    /// <summary>The CPU draws the UI until the start is over; then the GPU (<see cref="RenderingPolicy.WarmAsync"/>), kept for <see cref="RenderingPolicy.Linger"/> after the last heavy window closed.</summary>
     Automatic,
     /// <summary>The GPU draws the UI whenever the application runs.</summary>
     Always,
@@ -52,8 +52,25 @@ public static class RenderingPolicy
     private static GpuAccelerationMode _mode = GpuAccelerationMode.Automatic;
     private static IDisposable? _alwaysLease;
 
-    /// <summary>How long the GPU is kept after the last heavy window closed.</summary>
-    public static TimeSpan Linger { get; set; } = TimeSpan.FromMinutes(2);
+    /// <summary>
+    /// How long the GPU is kept after the last heavy window closed. Forever by default: with the UI back on the CPU, the
+    /// first region capture after a quiet time drew its first frame in software (about 25 ms against 12 ms on a GPU that
+    /// is ready), and the hotkey's overlay must appear on the next frame. The GPU's pages cost almost nothing while
+    /// idle, as the memory squeeze gives them back (they fault in again on the next capture).
+    /// </summary>
+    public static TimeSpan Linger { get; set; } = Timeout.InfiniteTimeSpan;
+
+    private static Task? _switching;
+
+    /// <summary>
+    /// Moves the UI to the GPU now (the start is over), so the first capture finds it ready; completes once it is there
+    /// (or found not possible). Windows made before the switch keep a first frame that costs about 90 ms: make them after.
+    /// </summary>
+    public static Task WarmAsync()
+    {
+        Acquire().Dispose();
+        return _switching ?? Task.CompletedTask;
+    }
 
     /// <summary>Raised (on any thread) once the UI went back to the CPU after the linger time: the GPU memory is free.</summary>
     public static event Action? SwitchedToCpu;
@@ -68,7 +85,7 @@ public static class RenderingPolicy
         {
             lock (Gate)
             {
-                return _mode == GpuAccelerationMode.Automatic && (_leases != 0 || GpuRenderer.IsOnGpu || GpuRenderer.IsSwitching);
+                return _mode == GpuAccelerationMode.Automatic && Linger != Timeout.InfiniteTimeSpan && (_leases != 0 || GpuRenderer.IsOnGpu || GpuRenderer.IsSwitching);
             }
         }
     }
@@ -111,7 +128,11 @@ public static class RenderingPolicy
 
             if (_mode != GpuAccelerationMode.Never)
             {
-                _ = GpuRenderer.SwitchToGpuAsync();
+                Task switching = GpuRenderer.SwitchToGpuAsync();
+                if (!switching.IsCompleted)
+                {
+                    _switching = switching;
+                }
             }
         }
 
@@ -155,7 +176,7 @@ public static class RenderingPolicy
     // Called with the lock held.
     private static void StartLinger()
     {
-        if (_mode == GpuAccelerationMode.Always)
+        if (_mode == GpuAccelerationMode.Always || Linger == Timeout.InfiniteTimeSpan)
         {
             return;
         }

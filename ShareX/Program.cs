@@ -155,6 +155,18 @@ internal static class Program
         ApplicationLifecycle.CloseSequence();
     }
 
+    /// <summary>Region capture window shown cloaked ahead of time, so the overlay appears immediately on the hotkey.</summary>
+    private static void PrepareRegionCaptureWindow()
+    {
+        ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCaptureIntegration.PrepareWindow(() =>
+            ApplicationState.DefaultTaskSettings is TaskSettings settings
+                ? new ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCapturePrewarmOptions(
+                    settings.CaptureSettings.RegionCaptureOptions,
+                    settings.ToolsSettings.ImageEditorOptions,
+                    !settings.AdvancedSettings.RegionCaptureDisableAnnotation)
+                : null);
+    }
+
     private static async Task StartApplicationAsync()
     {
         StartupTrace.Mark("Avalonia started");
@@ -180,15 +192,7 @@ internal static class Program
         ImageEditorIntegration.Initialize();
         // Create the Direct3D devices used by the fast screen capture path off the UI thread.
         ShareX.ScreenCaptureLib.Screenshot.WarmupFastCapture();
-        // Region capture window shown cloaked ahead of time, so the overlay appears immediately on the hotkey.
-        ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCaptureIntegration.PrepareWindow(() =>
-            ApplicationState.DefaultTaskSettings is TaskSettings settings
-                ? new ShareX.ScreenCaptureLib.Presentation.RegionCapture.RegionCapturePrewarmOptions(
-                    settings.CaptureSettings.RegionCaptureOptions,
-                    settings.ToolsSettings.ImageEditorOptions,
-                    !settings.AdvancedSettings.RegionCaptureDisableAnnotation)
-                : null);
-        StartupTrace.Mark("image editor styles added, fast capture and region window prepared");
+        StartupTrace.Mark("image editor styles added, fast capture prepared");
 
         if (ApplicationState.Settings.ShowStartScreen && !StartupOptions.Sandbox)
         {
@@ -241,7 +245,15 @@ internal static class Program
         DebugHelper.WriteLine("Hotkey host init finished.");
         StartupSettled.Done("start sequence");
 
-        // Squeeze once the whole start settled (first frame, region capture warm-up), not at a fixed time after this point.
-        _ = StartupSettled.Completed.ContinueWith(_ => Dispatcher.UIThread.Post(MemorySqueeze.AfterStart), TaskScheduler.Default);
+        // Once the whole start settled (first frame, region capture warm-up), not at a fixed time after this point:
+        // the UI moves to the GPU, so the first capture draws on a renderer that is ready (on the CPU its first frame
+        // costs about 25 ms, on the GPU about 17 ms after the squeeze); the region capture window is made after the
+        // switch (made before it, its first frame costs about 90 ms); then the memory is squeezed.
+        _ = StartupSettled.Completed.ContinueWith(_ => Dispatcher.UIThread.Post(async () =>
+        {
+            await RenderingPolicy.WarmAsync();
+            PrepareRegionCaptureWindow();
+            MemorySqueeze.AfterStart();
+        }), TaskScheduler.Default);
     }
 }

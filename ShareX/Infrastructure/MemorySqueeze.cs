@@ -204,6 +204,13 @@ internal static class MemorySqueeze
             return;
         }
 
+        // The switch to the GPU is going on: its memory is not allocated yet.
+        if (GpuRenderer.IsSwitching)
+        {
+            Arm(TimeSpan.FromSeconds(1));
+            return;
+        }
+
         // The UI is on the GPU for a region capture or an editor, and goes back to the CPU by itself a while after the
         // last one closed: squeeze then (RenderingPolicy.SwitchedToCpu), once the GPU's memory is free too.
         if (RenderingPolicy.WillLeaveGpu)
