@@ -109,7 +109,8 @@ namespace ShareX
 
         private void HandleHotkeyPress(HotkeySettings hotkeySetting)
         {
-            if (!IgnoreHotkeys && (!ApplicationState.Settings.DisableHotkeysOnFullscreen || !CaptureHelpers.IsActiveWindowFullscreen()))
+            if (!IgnoreHotkeys && (!ApplicationState.Settings.DisableHotkeysOnFullscreen || !CaptureHelpers.IsActiveWindowFullscreen()) &&
+                !IsRepeatLimited(hotkeySetting))
             {
                 if (hotkeySetting != null)
                 {
@@ -120,6 +121,29 @@ namespace ShareX
             // A region capture started by this hotkey has confirmed the Escape guard by now (synchronously, see
             // CaptureBase.CaptureAsync); otherwise the arm made by the key press is dropped.
             RegionCaptureKeyboardGuard.ReleaseUnconfirmed();
+        }
+
+        private readonly System.Diagnostics.Stopwatch repeatLimitTimer = System.Diagnostics.Stopwatch.StartNew();
+
+        // The "hotkey repeat limit" setting: a hotkey pressed again within it is ignored. Not the region capture: it opens on
+        // every press unless its overlay is already shown (CaptureBase ignores the press then), and a press it ignored here
+        // left the keyboard guard armed for nothing.
+        private bool IsRepeatLimited(HotkeySettings hotkeySetting)
+        {
+            if (hotkeySetting?.TaskSettings.Job == HotkeyType.RectangleRegion)
+            {
+                return false;
+            }
+
+            int limit = ApplicationState.Settings.HotkeyRepeatLimit;
+
+            if (limit > 0 && repeatLimitTimer.ElapsedMilliseconds < limit)
+            {
+                return true;
+            }
+
+            repeatLimitTimer.Restart();
+            return false;
         }
 
         private void OnHostClosed(object sender, EventArgs e)

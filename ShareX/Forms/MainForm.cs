@@ -56,7 +56,8 @@ internal sealed class MainForm
 
     internal void ApplyHotkeySettings()
     {
-        _hotkeyHost.HotkeyRepeatLimit = ApplicationState.Settings.HotkeyRepeatLimit;
+        // HotkeyManager applies the repeat limit itself: never to the region capture, which must open on every press.
+        _hotkeyHost.HotkeyRepeatLimit = 0;
     }
 
     internal void UpdateTrayIcon()

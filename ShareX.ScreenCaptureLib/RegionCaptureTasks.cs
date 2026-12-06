@@ -137,7 +137,7 @@ public static class RegionCaptureTasks
         }
 
         // Escape cancels the capture whenever it is pressed, even before the overlay has focus.
-        RegionCaptureIntegration.BeginCaptureInput();
+        int captureInput = RegionCaptureIntegration.BeginCaptureInput();
 
         try
         {
@@ -170,7 +170,7 @@ public static class RegionCaptureTasks
         }
         finally
         {
-            RegionCaptureIntegration.EndCaptureInput();
+            RegionCaptureIntegration.EndCaptureInput(captureInput);
         }
     }
 }

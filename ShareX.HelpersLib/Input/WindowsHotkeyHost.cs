@@ -50,6 +50,9 @@ public sealed class WindowsHotkeyHost : IHotkeyHost
     public bool IsDisposed { get; private set; }
     public int HotkeyRepeatLimit { get; set; } = 1000;
 
+    // A held key sends one WM_HOTKEY, not one per keyboard repeat.
+    private const uint ModNoRepeat = 0x4000;
+
     public WindowsHotkeyHost()
     {
         if (!OperatingSystem.IsWindows())
@@ -94,7 +97,7 @@ public sealed class WindowsHotkeyHost : IHotkeyHost
                 return;
             }
         }
-        if (!NativeMethods.RegisterHotKey(handle, hotkeyInfo.ID, (uint)hotkeyInfo.ModifiersEnum, (uint)hotkeyInfo.KeyCode))
+        if (!NativeMethods.RegisterHotKey(handle, hotkeyInfo.ID, (uint)hotkeyInfo.ModifiersEnum | ModNoRepeat, (uint)hotkeyInfo.KeyCode))
         {
             NativeMethods.GlobalDeleteAtom(hotkeyInfo.ID);
             DebugHelper.WriteLine("Unable to register hotkey: " + hotkeyInfo);

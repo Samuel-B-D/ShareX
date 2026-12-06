@@ -510,8 +510,10 @@ public static unsafe partial class RegionCaptureKeyboardGuard
                                 armed = false;
                             }
 
-                            // Hotkey pressed again during a capture: keep that capture's state.
-                            if (!armed)
+                            // Hotkey pressed again during a capture: keep that capture's state. A press no capture has confirmed
+                            // yet (the hotkey message still on its way, or that press ignored) arms afresh: an Escape pressed
+                            // after it must not cancel this one.
+                            if (!armed || !confirmed)
                             {
                                 cancelRequested = false;
                                 confirmed = false;

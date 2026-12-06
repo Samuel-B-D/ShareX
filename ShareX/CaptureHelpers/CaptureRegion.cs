@@ -41,6 +41,9 @@ namespace ShareX
         // background captures differed.
         private const int TransparentCaptureDelay = 300;
 
+        // This capture's RegionCaptureIntegration.BeginCaptureInput: ending it never ends a newer capture.
+        private int captureInput;
+
         protected override TaskMetadata Execute(TaskSettings taskSettings)
         {
             return null;
@@ -50,13 +53,13 @@ namespace ShareX
         {
             // From the first moment of the capture flow, Escape cancels it whenever it is pressed, and no other capture
             // starts until it ends (ExecuteAsync or OnCaptureAborted).
-            RegionCaptureIntegration.BeginCaptureInput();
+            captureInput = RegionCaptureIntegration.BeginCaptureInput();
         }
 
         protected override void OnCaptureAborted()
         {
             RegionCaptureIntegration.ConcealPrewarmedWindow();
-            RegionCaptureIntegration.EndCaptureInput();
+            RegionCaptureIntegration.EndCaptureInput(captureInput);
         }
 
         protected sealed override async Task<TaskMetadata> ExecuteAsync(TaskSettings taskSettings)
@@ -68,7 +71,7 @@ namespace ShareX
             finally
             {
                 // Every path out of the capture goes through here.
-                RegionCaptureIntegration.EndCaptureInput();
+                RegionCaptureIntegration.EndCaptureInput(captureInput);
             }
         }
 
@@ -80,11 +83,12 @@ namespace ShareX
         protected async Task<TaskMetadata> ExecuteRegionCaptureAvaloniaAsync(TaskSettings taskSettings)
         {
             // Normally already started in OnCaptureStarting (keeps its state); ended by ExecuteAsync.
-            RegionCaptureIntegration.BeginCaptureInput();
+            captureInput = RegionCaptureIntegration.BeginCaptureInput();
 
             if (RegionCaptureIntegration.IsCancelRequested)
             {
                 // Escape was pressed right after the hotkey: do not even take the screenshot.
+                DebugHelper.WriteLine("Region capture: Escape pressed before the screenshot, capture dropped.");
                 return null;
             }
 
@@ -125,10 +129,15 @@ namespace ShareX
                 {
                     DebugHelper.WriteLine($"Region capture: screenshot ready {System.Diagnostics.Stopwatch.GetElapsedTime(hotkeyTimestamp).TotalMilliseconds:0.0} ms after the hotkey key press.");
                 }
+                else
+                {
+                    DebugHelper.WriteLine("Region capture: screenshot ready (the hotkey key press was not seen by the keyboard guard).");
+                }
 
                 if (frozenScreenshot == null || RegionCaptureIntegration.IsCancelRequested)
                 {
                     // No screenshot, or Escape was pressed while it was taken.
+                    DebugHelper.WriteLine(frozenScreenshot == null ? "Region capture: no screenshot." : "Region capture: Escape pressed while the screenshot was taken, capture dropped.");
                     frozenScreenshot?.Dispose();
                     RegionCaptureIntegration.ConcealPrewarmedWindow();
                     return null;

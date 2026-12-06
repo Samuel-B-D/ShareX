@@ -87,6 +87,7 @@ public static class RegionCaptureIntegration
                 if (IsCancelRequested)
                 {
                     // Escape was pressed while the screenshot was taken: never show the capture.
+                    DebugHelper.WriteLine("Region capture: Escape pressed before the overlay was shown, capture dropped.");
                     _prewarmedWindow?.Conceal();
                     request.Screenshot.Dispose();
                     request.CursorBitmap?.Dispose();
@@ -96,6 +97,7 @@ public static class RegionCaptureIntegration
 
                 ImageEditorIntegration.Initialize();
                 window = TakePrewarmedWindow();
+                DebugHelper.WriteLine(window != null ? "Region capture: using the prepared window." : "Region capture: no prepared window, creating one.");
                 PrecapturedWindowList.Configure(request.RegionCaptureOptions.DetectWindows, request.RegionCaptureOptions.DetectControls);
                 _activeCaptureWindow = window;
 
@@ -146,7 +148,11 @@ public static class RegionCaptureIntegration
             finally
             {
                 // The capture flow that called this method ends the capture input (EndCaptureInput) when it is done.
-                _activeCaptureWindow = null;
+                // A newer capture may have started while this window was closing: it owns the active window now.
+                if (_activeCaptureWindow == window)
+                {
+                    _activeCaptureWindow = null;
+                }
 
                 // Get the next window ready once the current capture flow has settled.
                 _ = Task.Delay(PrewarmDelayAfterCapture).ContinueWith(_ => PrepareWindow(), TaskScheduler.Default);
@@ -172,6 +178,20 @@ public static class RegionCaptureIntegration
     private static RegionCaptureWindow? _activeCaptureWindow;
     private static bool _escapeGuardHooked;
     private static bool _captureInProgress;
+    private static int _captureGeneration;
+
+    /// <summary>
+    /// A capture window starts closing (UI thread): the capture ends now, not once the window is gone and its memory
+    /// released, so the hotkey opens the next overlay at once, while this one is still being cleaned up.
+    /// </summary>
+    internal static void OnCaptureWindowClosing(RegionCaptureWindow window)
+    {
+        if (window == _activeCaptureWindow)
+        {
+            _activeCaptureWindow = null;
+            EndCaptureInput(_captureGeneration);
+        }
+    }
 
     /// <summary>
     /// A region capture runs, from <see cref="BeginCaptureInput"/> to <see cref="EndCaptureInput"/> (UI thread). Other
@@ -191,7 +211,7 @@ public static class RegionCaptureIntegration
     /// (keeping an Escape already pressed), or arms it for captures started without the keyboard. Calling it again
     /// during the same capture keeps the state. See RegionCaptureKeyboardGuard.
     /// </summary>
-    public static void BeginCaptureInput()
+    public static int BeginCaptureInput()
     {
         if (!_escapeGuardHooked)
         {
@@ -199,13 +219,28 @@ public static class RegionCaptureIntegration
             _escapeGuardHooked = true;
         }
 
+        if (!_captureInProgress)
+        {
+            _captureGeneration++;
+        }
+
         _captureInProgress = true;
         RegionCaptureKeyboardGuard.BeginCapture();
+        return _captureGeneration;
     }
 
-    /// <summary>The capture flow ended (UI thread): Escape is no longer consumed and another capture can start.</summary>
-    public static void EndCaptureInput()
+    /// <summary>
+    /// The capture flow of <paramref name="generation"/> (what its <see cref="BeginCaptureInput"/> returned) ended (UI thread):
+    /// Escape is no longer consumed and another capture can start. Nothing happens when that capture already ended, which it
+    /// does as soon as its window starts closing (<see cref="OnCaptureWindowClosing"/>), or when a newer capture started.
+    /// </summary>
+    public static void EndCaptureInput(int generation)
     {
+        if (!_captureInProgress || generation != _captureGeneration)
+        {
+            return;
+        }
+
         RegionCaptureKeyboardGuard.EndCapture();
         _captureInProgress = false;
     }

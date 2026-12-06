@@ -2830,11 +2830,10 @@ public partial class RegionCaptureWindow : Window
         RegionCaptureIntegration.SetLastRegion(screenRectangle, regions.Select(ToScreenRectangle).ToArray());
         _closing = true;
 
-        if (windowHandle != IntPtr.Zero)
-        {
-            // The window may be captured again from the screen right after this one closes, so it must not fade out.
-            DisableWindowTransitions();
-        }
+        // The next capture can start as soon as this one closes (and the window may be captured again from the screen):
+        // the window must not fade out over its screenshot.
+        DisableWindowTransitions();
+        RegionCaptureIntegration.OnCaptureWindowClosing(this);
 
         Close();
     }
@@ -2891,6 +2890,8 @@ public partial class RegionCaptureWindow : Window
 
         _closing = true;
         _pendingResult = null;
+        DisableWindowTransitions();
+        RegionCaptureIntegration.OnCaptureWindowClosing(this);
         Close();
     }
 
