@@ -101,7 +101,7 @@ internal static class Program
         DebugHelper.WriteLine(".NET version: " + Environment.Version);
         DebugHelper.WriteLine("Running as elevated process: " + StartupOptions.IsAdmin);
 
-        StartupOptions.SilentRun = ApplicationCommandLine.IsCommandPresent("silent", "s");
+        StartupOptions.SilentRun = ApplicationCommandLine.IsCommandPresent("silent", "s") || ApplicationCommandLine.HasTaskCommand;
 #if MicrosoftStore
         StartupOptions.SilentRun = StartupOptions.SilentRun || AppInstance.GetActivatedEventArgs()?.Kind == ActivationKind.StartupTask;
 #endif
@@ -194,7 +194,7 @@ internal static class Program
         ShareX.ScreenCaptureLib.Screenshot.WarmupFastCapture();
         StartupTrace.Mark("image editor styles added, fast capture prepared");
 
-        if (ApplicationState.Settings.ShowStartScreen && !StartupOptions.Sandbox)
+        if (ApplicationState.Settings.ShowStartScreen && !StartupOptions.Sandbox && !ApplicationCommandLine.HasTaskCommand)
         {
             DebugHelper.WriteLine("Start screen opening.");
             StartScreenWindow startScreen = new();

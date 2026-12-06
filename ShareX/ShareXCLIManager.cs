@@ -126,6 +126,12 @@ namespace ShareX
             return false;
         }
 
+        /// <summary>Whether a command runs a task (a capture, an upload...), as -RectangleRegion does.</summary>
+        public bool HasTaskCommand()
+        {
+            return Commands.Any(command => command.IsCommand && Helpers.GetEnums<HotkeyType>().Any(job => job != HotkeyType.None && command.CheckCommand(job.ToString())));
+        }
+
         private async Task<bool> CheckCLIHotkey(CLICommand command)
         {
             foreach (HotkeyType job in Helpers.GetEnums<HotkeyType>())

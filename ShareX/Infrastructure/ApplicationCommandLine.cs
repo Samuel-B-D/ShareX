@@ -68,6 +68,9 @@ internal static class ApplicationCommandLine
 
     internal static Task ExecuteInitialAsync() => Initial.UseCommandLineArgs();
 
+    /// <summary>The start command line runs a task (-RectangleRegion...): start silently, without the main window.</summary>
+    internal static bool HasTaskCommand => Initial.HasTaskCommand();
+
     internal static async Task ExecuteReceivedAsync(string[]? args)
     {
         args ??= [];
